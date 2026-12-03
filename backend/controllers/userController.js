@@ -1,10 +1,12 @@
 const User = require('../models/User');
 const Team = require('../models/Team');
 const bcrypt = require('bcryptjs');
+const { embedText, buildEmployeeEmbeddingText } = require('../services/embeddingService');
+const { ensureCollections, upsertEmployee } = require('../services/vectorStore');
 
 const createUser = async (req, res) => {
   try {
-    const { name, email, password, role, team, expertiseTags } = req.body;
+    const { name, email, password, role, team, expertiseTags, skills } = req.body;
 
     if (role === 'admin') {
       return res.status(403).json({ message: 'Cannot create an admin user via this route' });
@@ -49,6 +51,10 @@ const createUser = async (req, res) => {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
+    const normalizedSkills = Array.isArray(skills)
+      ? skills.map((s) => String(s).trim()).filter(Boolean)
+      : [];
+
     const user = await User.create({
       name,
       email,
@@ -56,9 +62,25 @@ const createUser = async (req, res) => {
       role,
       team: canonicalTeamName,
       expertiseTags: expertiseTags || [],
+      skills: normalizedSkills,
     });
 
     if (user) {
+      try {
+        const embeddingText = buildEmployeeEmbeddingText(user);
+        if (embeddingText) {
+          await ensureCollections();
+          const vector = await embedText(embeddingText, 'RETRIEVAL_DOCUMENT');
+          await upsertEmployee(String(user._id), vector, {
+            mongoId: String(user._id),
+            team: user.team || null,
+            role: user.role,
+          });
+        }
+      } catch (embedErr) {
+        console.error(`Failed to embed/upsert user ${user._id}:`, embedErr);
+      }
+
       res.status(201).json({
         _id: user._id,
         name: user.name,
@@ -66,6 +88,7 @@ const createUser = async (req, res) => {
         role: user.role,
         team: user.team,
         expertiseTags: user.expertiseTags,
+        skills: user.skills,
       });
     } else {
       res.status(400).json({ message: 'Invalid user data' });

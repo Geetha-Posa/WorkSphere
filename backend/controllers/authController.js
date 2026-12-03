@@ -59,7 +59,7 @@ const getClearCookieOptions = () => {
 // Helper: Generate Access Token
 const generateAccessToken = (user) => {
   const secret = process.env.ACCESS_TOKEN_SECRET || process.env.JWT_SECRET;
-  const expiresIn = process.env.ACCESS_TOKEN_TTL || '30s';
+  const expiresIn = process.env.ACCESS_TOKEN_TTL || '15m';
   return jwt.sign(
     { id: user._id, role: user.role, team: user.team },
     secret,

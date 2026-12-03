@@ -1,6 +1,8 @@
 const { listFilesInTeamFolder, downloadFileBuffer } = require('../services/driveService');
 const { extractTextFromBuffer } = require('../services/ocrClient');
 const { summarizeTask } = require('../services/llmService');
+const { embedText, buildEmbeddingText } = require('../services/embeddingService');
+const { ensureCollections, upsertTask } = require('../services/vectorStore');
 const Task = require('../models/Task');
 
 const syncTeamDriveFiles = async (req, res) => {
@@ -17,6 +19,7 @@ const syncTeamDriveFiles = async (req, res) => {
     // Process new files
     let newTasksCount = 0;
     let skippedCount = 0;
+    let collectionsEnsured = false;
 
     for (const file of files) {
       try {
@@ -61,6 +64,36 @@ const syncTeamDriveFiles = async (req, res) => {
         const newTask = new Task(taskData);
         await newTask.save();
         newTasksCount++;
+
+        if (newTask.summaryStatus === 'done') {
+          try {
+            if (!collectionsEnsured) {
+              await ensureCollections();
+              collectionsEnsured = true;
+            }
+            const embeddingText = buildEmbeddingText(newTask);
+            const vector = await embedText(embeddingText, 'RETRIEVAL_DOCUMENT');
+            await upsertTask(String(newTask._id), vector, {
+              mongoId: String(newTask._id),
+              team: newTask.team || null,
+              status: newTask.status,
+              assignedTo: newTask.assignedTo ? String(newTask.assignedTo) : null,
+              taskType: newTask.taskType || null,
+              priority: newTask.priority || null,
+              difficulty: newTask.difficulty || null,
+            });
+            newTask.embeddingStatus = 'done';
+            await newTask.save();
+          } catch (embedErr) {
+            console.error(`Failed to embed task ${newTask._id} (${file.name}):`, embedErr);
+            try {
+              newTask.embeddingStatus = 'failed';
+              await newTask.save();
+            } catch (statusErr) {
+              console.error(`Failed to update embeddingStatus for task ${newTask._id}:`, statusErr.message);
+            }
+          }
+        }
 
       } catch (err) {
         console.error(`Failed to process ${file.name}:`, err.message);

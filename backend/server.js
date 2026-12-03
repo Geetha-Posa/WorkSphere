@@ -10,6 +10,15 @@ if (!process.env.GEMINI_API_KEY || !process.env.GEMINI_API_KEY.trim()) {
 if (!process.env.GEMINI_MODEL || !process.env.GEMINI_MODEL.trim()) {
   console.error('[STARTUP ERROR] GEMINI_MODEL is missing from .env – Gemini summarization will be disabled.');
 }
+if (!process.env.GEMINI_EMBED_MODEL || !process.env.GEMINI_EMBED_MODEL.trim()) {
+  console.error('[STARTUP ERROR] GEMINI_EMBED_MODEL is missing from .env – Gemini embeddings will be disabled.');
+}
+if (!process.env.QDRANT_URL || !process.env.QDRANT_URL.trim()) {
+  console.error('[STARTUP ERROR] QDRANT_URL is missing from .env – Qdrant vector store will be disabled.');
+}
+if (!process.env.QDRANT_API_KEY || !process.env.QDRANT_API_KEY.trim()) {
+  console.error('[STARTUP ERROR] QDRANT_API_KEY is missing from .env – Qdrant vector store will be disabled.');
+}
 
 // Connect to database
 connectDB();
