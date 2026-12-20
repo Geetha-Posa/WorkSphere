@@ -1,8 +1,10 @@
 import { User } from '../types';
 
+const SESSION_EXPIRED_MESSAGE = 'Your session has expired. Please sign in again.';
+
 let accessToken: string | null = null;
 let refreshPromise: Promise<string | null> | null = null;
-let onAuthFailureCallback: (() => void) | null = null;
+let onAuthFailureCallback: ((message?: string) => void) | null = null;
 let onUserUpdateCallback: ((user: User) => void) | null = null;
 
 export const getAccessToken = (): string | null => accessToken;
@@ -11,7 +13,7 @@ export const setAccessToken = (token: string | null): void => {
   accessToken = token;
 };
 
-export const setOnAuthFailure = (callback: () => void): void => {
+export const setOnAuthFailure = (callback: (message?: string) => void): void => {
   onAuthFailureCallback = callback;
 };
 
@@ -19,10 +21,10 @@ export const setOnUserUpdate = (callback: (user: User) => void): void => {
   onUserUpdateCallback = callback;
 };
 
-const triggerAuthFailure = (): void => {
+const triggerAuthFailure = (message: string = SESSION_EXPIRED_MESSAGE): void => {
   setAccessToken(null);
   if (onAuthFailureCallback) {
-    onAuthFailureCallback();
+    onAuthFailureCallback(message);
   } else if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
     window.location.pathname = '/login';
   }
@@ -93,7 +95,10 @@ export async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Pr
 
   // Check if we should attempt token refresh on 401 TOKEN_EXPIRED
   const url = typeof input === 'string' ? input : (input instanceof Request ? input.url : input.toString());
-  const isAuthRoute = url.includes('/api/auth/refresh') || url.includes('/api/auth/login');
+  const isAuthRoute =
+    url.includes('/api/auth/refresh') ||
+    url.includes('/api/auth/login') ||
+    url.includes('/api/auth/logout');
 
   if (response.status === 401 && !isAuthRoute) {
     let isExpired = false;
@@ -114,7 +119,12 @@ export async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Pr
         retryHeaders.set('Authorization', `Bearer ${newToken}`);
         options.headers = retryHeaders;
         response = await fetch(input, options);
+        if (response.status === 401) {
+          triggerAuthFailure(SESSION_EXPIRED_MESSAGE);
+        }
       }
+    } else {
+      triggerAuthFailure(SESSION_EXPIRED_MESSAGE);
     }
   }
 

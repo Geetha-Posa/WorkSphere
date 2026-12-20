@@ -1,5 +1,6 @@
 import React from 'react';
 import { User } from '../types';
+import { useTeams } from '../context/TeamsContext';
 
 interface HeaderProps {
   currentUser: User | null;
@@ -14,6 +15,7 @@ export const Header: React.FC<HeaderProps> = ({
   onNavigate,
   onLogout,
 }) => {
+  const { getTeamName } = useTeams();
   return (
     <header id="app-header" className="bg-white border-b border-gray-200">
       <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -38,6 +40,74 @@ export const Header: React.FC<HeaderProps> = ({
               </span>
             </div>
           )}
+          {currentUser && currentUser.role === 'employee' && (
+            <nav aria-label="Employee navigation" className="flex items-center gap-1 ml-1">
+              <a
+                id="nav-employee-tasks"
+                href="/employee"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate('/employee');
+                }}
+                className={`text-xs font-medium px-2.5 py-1.5 rounded transition-colors ${
+                  currentPath === '/employee' || currentPath.startsWith('/employee/tasks/')
+                    ? 'bg-gray-900 text-white'
+                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                }`}
+              >
+                My Tasks
+              </a>
+              <a
+                id="nav-employee-profile"
+                href="/employee/profile"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate('/employee/profile');
+                }}
+                className={`text-xs font-medium px-2.5 py-1.5 rounded transition-colors ${
+                  currentPath === '/employee/profile'
+                    ? 'bg-gray-900 text-white'
+                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                }`}
+              >
+                My Profile
+              </a>
+            </nav>
+          )}
+          {currentUser && currentUser.role === 'manager' && (
+            <nav aria-label="Manager navigation" className="flex items-center gap-1 ml-1">
+              <a
+                id="nav-manager-dashboard"
+                href="/manager"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate('/manager');
+                }}
+                className={`text-xs font-medium px-2.5 py-1.5 rounded transition-colors ${
+                  currentPath === '/manager'
+                    ? 'bg-gray-900 text-white'
+                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                }`}
+              >
+                Dashboard
+              </a>
+              <a
+                id="nav-manager-team"
+                href="/manager/team"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate('/manager/team');
+                }}
+                className={`text-xs font-medium px-2.5 py-1.5 rounded transition-colors ${
+                  currentPath === '/manager/team'
+                    ? 'bg-gray-900 text-white'
+                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                }`}
+              >
+                My Team
+              </a>
+            </nav>
+          )}
         </div>
 
         {currentUser ? (
@@ -46,8 +116,12 @@ export const Header: React.FC<HeaderProps> = ({
               <div className="font-medium text-gray-900">{currentUser.name}</div>
               <div className="text-gray-500">
                 <span className="capitalize font-semibold text-gray-700">{currentUser.role}</span>
-                {' · '}
-                <span>{currentUser.team}</span>
+                {currentUser.team ? (
+                  <>
+                    {' · '}
+                    <span>{getTeamName(currentUser.team)}</span>
+                  </>
+                ) : null}
               </div>
             </div>
             <button

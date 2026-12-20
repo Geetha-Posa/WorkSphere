@@ -1,33 +1,18 @@
-# WorkSphere Frontend
+<div align="center">
+<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+</div>
 
-React 19, TypeScript, Vite 6, and Tailwind CSS v4 single-page application for WorkSphere.
+# Run and deploy your AI Studio app
 
-## Setup & Commands
+This contains everything you need to run your app locally.
+https://ai.studio/apps/5d70a52e-d2ce-4820-9e4c-f554e0d02a33
 
-```bash
-cd frontend
-npm install
-npm run dev
-```
+## Run Locally
 
-| Script | Command | Description |
-| :--- | :--- | :--- |
-| `dev` | `vite --port=3000 --host=0.0.0.0` | Starts the dev server on port `3000` with `/api` proxied to `http://localhost:5000`. |
-| `build` | `vite build` | Builds the production bundle. |
-| `preview` | `vite preview` | Previews the production build locally. |
-| `lint` | `tsc --noEmit` | Runs TypeScript type-checking. |
+**Prerequisites:**  Node.js
 
-## Environment Variables
-
-* `DISABLE_HMR`: Optional boolean string checked in `vite.config.ts` (`DISABLE_HMR=true` disables Vite HMR and file watching).
-* Note: `frontend/.env.example` contains legacy AI Studio template placeholders (`GEMINI_API_KEY`, `APP_URL`) that are not referenced by `frontend/src/`.
-
-## Routes & Structure
-
-* `src/api/client.ts`: `apiFetch` attaches `credentials: 'include'` and the in-memory Bearer token, and deduplicates concurrent `401 TOKEN_EXPIRED` refreshes via `requestTokenRefresh()`.
-* `src/App.tsx`: Restores the session via `POST /api/auth/refresh` on load and handles role-gated views:
-  * `/login`: `LoginPage`
-  * `/admin`: `AdminPanel` (create/list teams and users)
-  * `/manager`: `ManagerPanel` (trigger Drive sync and view team tasks)
-  * `/employee`: `EmployeePanel` (view assigned tasks)
-  * Unauthorized or mismatched role routes render `AccessDenied`.
+1. Install dependencies:
+   `npm install`
+2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
+3. Run the app:
+   `npm run dev`

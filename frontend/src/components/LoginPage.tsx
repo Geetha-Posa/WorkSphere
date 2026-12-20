@@ -4,9 +4,10 @@ import { apiFetch, setAccessToken } from '../api/client';
 
 interface LoginPageProps {
   onLogin: (user: User) => void;
+  sessionMessage?: string | null;
 }
 
-export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
+export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, sessionMessage }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
@@ -61,6 +62,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
             Role is automatically resolved from your account.
           </p>
         </div>
+
+        {sessionMessage && !errorMessage && (
+          <div
+            id="login-session-expired-message"
+            className="mb-4 p-3 bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded"
+          >
+            {sessionMessage}
+          </div>
+        )}
 
         {errorMessage && (
           <div

@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { User, UserRole, Team } from '../types';
+import { User, UserRole } from '../types';
 import { apiFetch } from '../api/client';
+import { useTeams } from '../context/TeamsContext';
 
 export const AdminPanel: React.FC = () => {
-  // Teams state
-  const [teams, setTeams] = useState<Team[]>([]);
-  const [teamsLoading, setTeamsLoading] = useState(false);
+  // Teams state (cached via TeamsContext from GET /api/teams)
+  const { teams, isLoading: teamsLoading, refreshTeams, getTeamName } = useTeams();
   const [teamName, setTeamName] = useState('');
   const [driveFolderId, setDriveFolderId] = useState('');
   const [teamSuccessNotice, setTeamSuccessNotice] = useState('');
@@ -42,35 +42,19 @@ export const AdminPanel: React.FC = () => {
     }
   };
 
-  const fetchTeams = async () => {
-    try {
-      setTeamsLoading(true);
-      const response = await apiFetch('/api/teams');
-      if (response.ok) {
-        const data = await response.json();
-        setTeams(data);
-      }
-    } catch (error) {
-      console.error('Failed to fetch teams', error);
-    } finally {
-      setTeamsLoading(false);
-    }
-  };
-
   useEffect(() => {
     fetchUsers();
-    fetchTeams();
-  }, []);
+    refreshTeams();
+  }, [refreshTeams]);
 
   const handleCreateTeam = async (e: React.FormEvent) => {
     e.preventDefault();
     setTeamSuccessNotice('');
     setTeamErrorNotice('');
 
-    const trimmedName = teamName.trim();
     const trimmedFolderId = driveFolderId.trim();
 
-    if (!trimmedName || !trimmedFolderId) {
+    if (!teamName.trim() || !trimmedFolderId) {
       setTeamErrorNotice('Team name and Drive folder ID are required.');
       return;
     }
@@ -83,7 +67,7 @@ export const AdminPanel: React.FC = () => {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          name: trimmedName,
+          name: teamName,
           driveFolderId: trimmedFolderId,
         }),
       });
@@ -94,7 +78,7 @@ export const AdminPanel: React.FC = () => {
         setTeamSuccessNotice(`Team "${data.name}" created successfully.`);
         setTeamName('');
         setDriveFolderId('');
-        await fetchTeams();
+        await refreshTeams();
       } else {
         setTeamErrorNotice(data.message || 'Failed to create team.');
       }
@@ -427,7 +411,7 @@ export const AdminPanel: React.FC = () => {
                 >
                   <option value="">Select a team</option>
                   {teams.map((t) => (
-                    <option key={t._id} value={t.name}>
+                    <option key={t._id} value={t._id}>
                       {t.name}
                     </option>
                   ))}
@@ -496,7 +480,7 @@ export const AdminPanel: React.FC = () => {
                       {u.role}
                     </span>
                   </td>
-                  <td className="py-2.5 px-3 text-gray-700">{u.team || '—'}</td>
+                  <td className="py-2.5 px-3 text-gray-700">{u.team ? getTeamName(u.team) : '—'}</td>
                 </tr>
               ))}
             </tbody>

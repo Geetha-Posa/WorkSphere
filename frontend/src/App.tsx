@@ -5,7 +5,11 @@ import { LoginPage } from './components/LoginPage';
 import { AdminPanel } from './components/AdminPanel';
 import { ManagerPanel } from './components/ManagerPanel';
 import { EmployeePanel } from './components/EmployeePanel';
+import { EmployeeProfilePage } from './components/EmployeeProfilePage';
+import { EmployeeTaskDetailPage } from './components/EmployeeTaskDetailPage';
+import { ManagerTeamPage } from './components/ManagerTeamPage';
 import { AccessDenied } from './components/AccessDenied';
+import { TeamsProvider } from './context/TeamsContext';
 import {
   apiFetch,
   setAccessToken,
@@ -13,12 +17,26 @@ import {
   setOnUserUpdate,
 } from './api/client';
 
+const VALID_ROUTES = new Set([
+  '/admin',
+  '/manager',
+  '/manager/team',
+  '/employee',
+  '/employee/profile',
+  '/login',
+]);
+
+const isValidRoute = (path: string): boolean => {
+  return VALID_ROUTES.has(path) || /^\/employee\/tasks\/[a-fA-F0-9]{24}$/.test(path);
+};
+
 export default function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isSessionLoading, setIsSessionLoading] = useState<boolean>(true);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [currentPath, setCurrentPath] = useState<string>(() => {
     const path = window.location.pathname;
-    if (path === '/admin' || path === '/manager' || path === '/employee' || path === '/login') {
+    if (isValidRoute(path)) {
       return path;
     }
     return '/login';
@@ -35,7 +53,7 @@ export default function App() {
   useEffect(() => {
     const handlePopState = () => {
       const path = window.location.pathname;
-      if (path === '/admin' || path === '/manager' || path === '/employee' || path === '/login') {
+      if (isValidRoute(path)) {
         setCurrentPath(path);
       } else {
         setCurrentPath('/login');
@@ -54,9 +72,10 @@ export default function App() {
     localStorage.removeItem('role');
 
     // Register auth callbacks
-    setOnAuthFailure(() => {
+    setOnAuthFailure((message?: string) => {
       setAccessToken(null);
       setCurrentUser(null);
+      setAuthNotice(message || 'Your session has expired. Please sign in again.');
       navigate('/login');
     });
 
@@ -94,6 +113,7 @@ export default function App() {
   }, [navigate]);
 
   const handleLogin = (user: User) => {
+    setAuthNotice(null);
     setCurrentUser(user);
     const targetRoute = `/${user.role}`;
     navigate(targetRoute);
@@ -107,6 +127,7 @@ export default function App() {
     } finally {
       setAccessToken(null);
       setCurrentUser(null);
+      setAuthNotice(null);
       localStorage.removeItem('user');
       localStorage.removeItem('token');
       localStorage.removeItem('role');
@@ -141,7 +162,7 @@ export default function App() {
     // 1. Not logged in
     if (!currentUser) {
       if (currentPath === '/login' || currentPath === '/') {
-        return <LoginPage onLogin={handleLogin} />;
+        return <LoginPage onLogin={handleLogin} sessionMessage={authNotice} />;
       }
       // Accessing protected route while logged out
       return (
@@ -178,7 +199,7 @@ export default function App() {
       );
     }
 
-    // 4. Manager Route
+    // 4. Manager Routes
     if (currentPath === '/manager') {
       if (currentUser.role === 'manager') {
         return <ManagerPanel currentUser={currentUser} />;
@@ -193,10 +214,69 @@ export default function App() {
       );
     }
 
-    // 5. Employee Route
+    if (currentPath === '/manager/team') {
+      if (currentUser.role === 'manager') {
+        return <ManagerTeamPage currentUser={currentUser} />;
+      }
+      return (
+        <AccessDenied
+          currentUser={currentUser}
+          attemptedPath={currentPath}
+          onGoToRolePanel={() => navigate(`/${currentUser.role}`)}
+          onLogout={handleLogout}
+        />
+      );
+    }
+
+    // 5. Employee Routes
     if (currentPath === '/employee') {
       if (currentUser.role === 'employee') {
-        return <EmployeePanel currentUser={currentUser} />;
+        return (
+          <EmployeePanel
+            currentUser={currentUser}
+            onOpenTask={(taskId) => navigate(`/employee/tasks/${taskId}`)}
+          />
+        );
+      }
+      return (
+        <AccessDenied
+          currentUser={currentUser}
+          attemptedPath={currentPath}
+          onGoToRolePanel={() => navigate(`/${currentUser.role}`)}
+          onLogout={handleLogout}
+        />
+      );
+    }
+
+    const employeeTaskMatch = currentPath.match(/^\/employee\/tasks\/([a-fA-F0-9]{24})$/);
+    if (employeeTaskMatch) {
+      if (currentUser.role === 'employee') {
+        return (
+          <EmployeeTaskDetailPage
+            taskId={employeeTaskMatch[1]}
+            currentUser={currentUser}
+            onBack={() => navigate('/employee')}
+          />
+        );
+      }
+      return (
+        <AccessDenied
+          currentUser={currentUser}
+          attemptedPath={currentPath}
+          onGoToRolePanel={() => navigate(`/${currentUser.role}`)}
+          onLogout={handleLogout}
+        />
+      );
+    }
+
+    if (currentPath === '/employee/profile') {
+      if (currentUser.role === 'employee') {
+        return (
+          <EmployeeProfilePage
+            currentUser={currentUser}
+            onUserUpdate={(updated) => setCurrentUser(updated)}
+          />
+        );
       }
       return (
         <AccessDenied
@@ -224,19 +304,21 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900 flex flex-col font-sans antialiased">
-      <Header
-        currentUser={currentUser}
-        currentPath={currentPath}
-        onNavigate={navigate}
-        onLogout={handleLogout}
-      />
+    <TeamsProvider currentUser={currentUser}>
+      <div className="min-h-screen bg-gray-50 text-gray-900 flex flex-col font-sans antialiased">
+        <Header
+          currentUser={currentUser}
+          currentPath={currentPath}
+          onNavigate={navigate}
+          onLogout={handleLogout}
+        />
 
-      <main className="flex-1 pb-12">{renderContent()}</main>
+        <main className="flex-1 pb-12">{renderContent()}</main>
 
-      <footer className="py-4 border-t border-gray-200 bg-white text-center text-xs text-gray-400">
-        WorkSphere &middot; Mock Front-End Shell &middot; Roles: Admin, Manager, Employee
-      </footer>
-    </div>
+        <footer className="py-4 border-t border-gray-200 bg-white text-center text-xs text-gray-400">
+          WorkSphere &middot; Mock Front-End Shell &middot; Roles: Admin, Manager, Employee
+        </footer>
+      </div>
+    </TeamsProvider>
   );
 }
