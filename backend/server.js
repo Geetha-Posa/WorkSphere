@@ -42,6 +42,8 @@ const userRoutes = require('./routes/userRoutes');
 const driveRoutes = require('./routes/driveRoutes');
 const taskRoutes = require('./routes/taskRoutes');
 const teamRoutes = require('./routes/teamRoutes');
+const teamMemberRoutes = require('./routes/teamMemberRoutes');
+const skillRoutes = require('./routes/skillRoutes');
 
 // Mount routes
 app.use('/api/auth', authRoutes);
@@ -49,6 +51,8 @@ app.use('/api/users', userRoutes);
 app.use('/api/drive', driveRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/teams', teamRoutes);
+app.use('/api/team', teamMemberRoutes);
+app.use('/api/skills', skillRoutes);
 
 // Basic route for testing
 app.get('/', (req, res) => {

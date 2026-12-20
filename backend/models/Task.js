@@ -3,7 +3,8 @@ const mongoose = require('mongoose');
 const taskSchema = new mongoose.Schema({
   driveFileId:   { type: String, required: true, unique: true },
   filename:      { type: String },
-  team:          { type: String },
+  mimeType:      { type: String, default: null },
+  team:          { type: mongoose.Schema.Types.ObjectId, ref: 'Team', default: null },
   extractedText: { type: String },
 
   // ── LLM-populated summary fields ──────────────────────────────────────────
@@ -54,7 +55,7 @@ const taskSchema = new mongoose.Schema({
   // ── Assignment / workflow fields ───────────────────────────────────────────
   status: {
     type: String,
-    enum: ['unassigned', 'pending review', 'resolved'],
+    enum: ['unassigned', 'assigned', 'pending review', 'resolved'],
     default: 'unassigned',
   },
 
@@ -63,10 +64,114 @@ const taskSchema = new mongoose.Schema({
     ref: 'User',
     default: null,
   },
+
+  suggestions: [
+    {
+      _id: false,
+      userId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        required: true,
+      },
+      score: {
+        type: Number,
+        required: true,
+      },
+    },
+  ],
+
+  assignedFromSuggestion: {
+    type: Boolean,
+    default: false,
+  },
+
+  // ── Submission & review workflow fields ────────────────────────────────────
+  submission: {
+    note: { type: String, default: null },
+    links: { type: [String], default: [] },
+    submittedAt: { type: Date, default: null },
+    submittedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+  },
+
+  managerNote: {
+    type: String,
+    default: null,
+  },
+
+  originalDeadline: {
+    type: Date,
+    default: null,
+  },
+
+  resolvedAt: {
+    type: Date,
+    default: null,
+  },
+
+  rating: {
+    type: Number,
+    min: 1,
+    max: 5,
+    default: null,
+  },
+
+  reassignCount: {
+    type: Number,
+    default: 0,
+  },
+
+  history: [
+    {
+      _id: false,
+      action: {
+        type: String,
+        enum: ['assigned', 'submitted', 'approved', 'reassigned'],
+        required: true,
+      },
+      by: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        default: null,
+      },
+      at: {
+        type: Date,
+        default: Date.now,
+      },
+      note: {
+        type: String,
+        default: null,
+      },
+      links: {
+        type: [String],
+        default: [],
+      },
+      deadline: {
+        type: Date,
+        default: null,
+      },
+      fromEmployee: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        default: null,
+      },
+      toEmployee: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        default: null,
+      },
+    },
+  ],
 }, { timestamps: true });
 
 taskSchema.pre('save', function () {
-  this._syncVectorPayload = !this.isNew && (this.isModified('status') || this.isModified('assignedTo'));
+  this._syncVectorPayload =
+    !this._skipVectorPayloadHook &&
+    !this.isNew &&
+    (this.isModified('status') || this.isModified('assignedTo'));
 });
 
 taskSchema.post('save', async function (doc) {

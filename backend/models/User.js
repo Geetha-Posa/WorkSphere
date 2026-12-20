@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { normalizeRole, getTeamIdString } = require('../constants/teams');
 
 const userSchema = new mongoose.Schema(
   {
@@ -19,9 +20,12 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
       enum: ['admin', 'manager', 'employee'],
+      trim: true,
+      lowercase: true,
     },
     team: {
-      type: String,
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Team',
       default: null,
     },
     expertiseTags: {
@@ -32,11 +36,29 @@ const userSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    experienceLevel: {
+      type: String,
+      enum: ['junior', 'mid', 'senior', null],
+      default: null,
+    },
+    embeddingStatus: {
+      type: String,
+      enum: ['done', 'failed', 'skipped'],
+      default: 'skipped',
+    },
   },
   {
     timestamps: true,
   }
 );
+
+userSchema.set('toJSON', {
+  transform: (_doc, ret) => {
+    delete ret.password;
+    delete ret.embedding;
+    return ret;
+  },
+});
 
 const syncEmployeeVector = async (doc) => {
   const { embedText, buildEmployeeEmbeddingText } = require('../services/embeddingService');
@@ -49,14 +71,38 @@ const syncEmployeeVector = async (doc) => {
   const vector = await embedText(text, 'RETRIEVAL_DOCUMENT');
   await upsertEmployee(String(doc._id), vector, {
     mongoId: String(doc._id),
-    team: doc.team || null,
+    team: getTeamIdString(doc.team),
     role: doc.role,
   });
 };
 
-userSchema.pre('save', function () {
-  this._syncSkillsVector = !this.isNew && this.isModified('skills');
+userSchema.pre('validate', function () {
+  if (typeof this.role === 'string') {
+    this.role = normalizeRole(this.role);
+  }
 });
+
+userSchema.pre('save', function () {
+  this._syncSkillsVector = !this._skipSkillsVectorHook && !this.isNew && this.isModified('skills');
+});
+
+const normalizeUpdateRole = function () {
+  const update = this.getUpdate();
+  if (!update || typeof update !== 'object') return;
+
+  if (typeof update.role === 'string') {
+    update.role = normalizeRole(update.role);
+  }
+  if (update.$set && typeof update.$set === 'object') {
+    if (typeof update.$set.role === 'string') {
+      update.$set.role = normalizeRole(update.$set.role);
+    }
+  }
+};
+
+userSchema.pre('findOneAndUpdate', normalizeUpdateRole);
+userSchema.pre('updateOne', normalizeUpdateRole);
+userSchema.pre('updateMany', normalizeUpdateRole);
 
 userSchema.post('save', async function (doc) {
   if (!this._syncSkillsVector) return;

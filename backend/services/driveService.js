@@ -77,6 +77,23 @@ const listFilesInTeamFolder = async (teamName) => {
 };
 
 /**
+ * Fetches metadata (mimeType, size, trashed) for a Drive file.
+ * @param {string} fileId
+ * @returns {Promise<object>}
+ */
+const getFileMetadata = async (fileId) => {
+  const auth = getGoogleAuth();
+  const drive = google.drive({ version: 'v3', auth });
+
+  const response = await drive.files.get({
+    fileId,
+    fields: 'id, name, mimeType, size, trashed',
+  });
+
+  return response.data;
+};
+
+/**
  * Downloads a file from Google Drive as a Buffer.
  * @param {string} fileId - The ID of the file to download
  * @returns {Promise<Buffer>}
@@ -97,5 +114,6 @@ module.exports = {
   getGoogleAuth,
   verifyFolderAccess,
   listFilesInTeamFolder,
+  getFileMetadata,
   downloadFileBuffer,
 };

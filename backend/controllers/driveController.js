@@ -4,17 +4,34 @@ const { summarizeTask } = require('../services/llmService');
 const { embedText, buildEmbeddingText } = require('../services/embeddingService');
 const { ensureCollections, upsertTask } = require('../services/vectorStore');
 const Task = require('../models/Task');
+const Team = require('../models/Team');
+const { getTeamFolderId } = require('../config/driveConfig');
 
 const syncTeamDriveFiles = async (req, res) => {
   try {
     // Priority: parameter team or user's assigned team
-    const teamName = req.params.team || (req.user && req.user.team);
+    const teamParam = req.params.team || (req.user && req.user.team);
 
-    if (!teamName) {
-      return res.status(400).json({ message: 'Team name is required for Drive sync.' });
+    if (!teamParam) {
+      return res.status(400).json({ message: 'Team is required for Drive sync.' });
     }
 
-    const files = await listFilesInTeamFolder(teamName);
+    const folderId = await getTeamFolderId(teamParam);
+    if (!folderId) {
+      return res.status(400).json({
+        message: `No Google Drive folder configured for team '${teamParam}'.`,
+      });
+    }
+
+    // Determine task's team from the Team document that owns this driveFolderId
+    const ownerTeam = await Team.findOne({ driveFolderId: folderId });
+    if (!ownerTeam) {
+      return res.status(400).json({
+        message: `No Team record found owning Drive folder '${folderId}'.`,
+      });
+    }
+
+    const files = await listFilesInTeamFolder(ownerTeam._id);
 
     // Process new files
     let newTasksCount = 0;
@@ -46,7 +63,8 @@ const syncTeamDriveFiles = async (req, res) => {
         const taskData = {
           driveFileId: file.id,
           filename: file.name,
-          team: teamName,
+          mimeType: file.mimeType || null,
+          team: ownerTeam._id,
           extractedText: extractedText,
           status: 'unassigned',
           title: summaryData ? summaryData.title : null,
@@ -75,7 +93,7 @@ const syncTeamDriveFiles = async (req, res) => {
             const vector = await embedText(embeddingText, 'RETRIEVAL_DOCUMENT');
             await upsertTask(String(newTask._id), vector, {
               mongoId: String(newTask._id),
-              team: newTask.team || null,
+              team: String(ownerTeam._id),
               status: newTask.status,
               assignedTo: newTask.assignedTo ? String(newTask.assignedTo) : null,
               taskType: newTask.taskType || null,

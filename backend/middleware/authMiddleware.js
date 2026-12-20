@@ -29,8 +29,10 @@ const protect = async (req, res, next) => {
 
 
 const authorize = (...roles) => {
+  const allowedRoles = new Set(roles.map((r) => String(r).trim().toLowerCase()));
   return (req, res, next) => {
-    if (!req.user || !roles.includes(req.user.role)) {
+    const userRole = req.user && req.user.role ? String(req.user.role).trim().toLowerCase() : '';
+    if (!req.user || !allowedRoles.has(userRole)) {
       return res.status(403).json({ message: 'Not authorized to access this route' });
     }
     next();

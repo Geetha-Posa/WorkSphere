@@ -51,7 +51,7 @@ const embedBackfill = async () => {
         const vector = await embedText(text, 'RETRIEVAL_DOCUMENT');
         await upsertTask(String(task._id), vector, {
           mongoId: String(task._id),
-          team: task.team || null,
+          team: task.team ? String(task.team) : null,
           status: task.status,
           assignedTo: task.assignedTo ? String(task.assignedTo) : null,
           taskType: task.taskType || null,
@@ -91,7 +91,7 @@ const embedBackfill = async () => {
         const vector = await embedText(text, 'RETRIEVAL_DOCUMENT');
         await upsertEmployee(String(employee._id), vector, {
           mongoId: String(employee._id),
-          team: employee.team || null,
+          team: employee.team ? String(employee.team) : null,
           role: employee.role,
         });
         employeeSuccessCount++;

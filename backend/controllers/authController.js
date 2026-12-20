@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const RefreshToken = require('../models/RefreshToken');
+const { getTeamIdString } = require('../constants/teams');
 
 // Helper: SHA-256 hash
 const hashToken = (token) => {
@@ -61,7 +62,7 @@ const generateAccessToken = (user) => {
   const secret = process.env.ACCESS_TOKEN_SECRET || process.env.JWT_SECRET;
   const expiresIn = process.env.ACCESS_TOKEN_TTL || '15m';
   return jwt.sign(
-    { id: user._id, role: user.role, team: user.team },
+    { id: user._id, role: user.role, team: getTeamIdString(user.team) },
     secret,
     { expiresIn }
   );
@@ -74,8 +75,10 @@ const formatUserResponse = (user) => ({
   name: user.name,
   email: user.email,
   role: user.role,
-  team: user.team,
+  team: getTeamIdString(user.team),
   expertiseTags: user.expertiseTags || [],
+  skills: Array.isArray(user.skills) ? user.skills : [],
+  experienceLevel: user.experienceLevel ?? null,
 });
 
 /**

@@ -1,5 +1,8 @@
 const Team = require('../models/Team');
+const User = require('../models/User');
+const Task = require('../models/Task');
 const { verifyFolderAccess } = require('../services/driveService');
+const { normalizeRole, buildTrimCaseInsensitiveRegex } = require('../constants/teams');
 
 /**
  * @desc Get all teams
@@ -8,10 +11,20 @@ const { verifyFolderAccess } = require('../services/driveService');
  */
 const getTeams = async (req, res) => {
   try {
-    const isAdmin = req.user && req.user.role === 'admin';
+    const isAdmin = req.user && normalizeRole(req.user.role) === 'admin';
     if (isAdmin) {
-      const teams = await Team.find({}).sort({ name: 1 });
-      return res.status(200).json(teams);
+      const teams = await Team.find({})
+        .select('_id name driveFolderId createdAt updatedAt')
+        .sort({ name: 1 });
+      return res.status(200).json(
+        teams.map((t) => ({
+          _id: t._id,
+          name: t.name,
+          driveFolderId: t.driveFolderId,
+          createdAt: t.createdAt,
+          updatedAt: t.updatedAt,
+        }))
+      );
     } else {
       const teams = await Team.find({}).select('_id name').sort({ name: 1 });
       return res.status(200).json(teams.map((t) => ({ _id: t._id, name: t.name })));
@@ -39,16 +52,17 @@ const createTeam = async (req, res) => {
       return res.status(400).json({ message: 'Drive folder ID is required' });
     }
 
-    const trimmedName = name.trim();
     const trimmedFolderId = driveFolderId.trim();
 
     // Check duplicate name (case-insensitive)
     const existingTeam = await Team.findOne({
-      name: { $regex: new RegExp(`^${trimmedName}$`, 'i') },
+      name: { $regex: buildTrimCaseInsensitiveRegex(name) },
     });
 
     if (existingTeam) {
-      return res.status(409).json({ message: 'Team name already exists' });
+      return res.status(409).json({
+        message: `A team named '${existingTeam.name}' already exists`,
+      });
     }
 
     // Verify folder is reachable with service account (drive.files.get on folder ID, drive.readonly)
@@ -60,9 +74,9 @@ const createTeam = async (req, res) => {
       });
     }
 
-    // Save team
+    // Save team keeping name as typed
     const team = await Team.create({
-      name: trimmedName,
+      name: name.trim(),
       driveFolderId: trimmedFolderId,
     });
 
@@ -76,7 +90,68 @@ const createTeam = async (req, res) => {
   }
 };
 
+/**
+ * @desc Get members of the logged-in manager's team with active task counts
+ * @route GET /api/team/members
+ * @access Private (Manager only)
+ */
+const getTeamMembers = async (req, res) => {
+  try {
+    const managerTeamId = req.user && req.user.team;
+    if (!managerTeamId) {
+      return res.status(200).json([]);
+    }
+
+    const employees = await User.find({
+      role: 'employee',
+      team: managerTeamId,
+    })
+      .select('_id name email skills experienceLevel')
+      .sort({ name: 1 });
+
+    const employeeIds = employees.map((emp) => emp._id);
+    let activeCountMap = new Map();
+
+    if (employeeIds.length > 0) {
+      const taskCounts = await Task.aggregate([
+        {
+          $match: {
+            assignedTo: { $in: employeeIds },
+            status: { $ne: 'resolved' },
+          },
+        },
+        {
+          $group: {
+            _id: '$assignedTo',
+            count: { $sum: 1 },
+          },
+        },
+      ]);
+
+      activeCountMap = new Map(
+        taskCounts.map((entry) => [String(entry._id), entry.count])
+      );
+    }
+
+    const result = employees.map((emp) => ({
+      _id: emp._id,
+      id: emp._id,
+      name: emp.name,
+      email: emp.email,
+      skills: Array.isArray(emp.skills) ? emp.skills : [],
+      experienceLevel: emp.experienceLevel ?? null,
+      activeTaskCount: activeCountMap.get(String(emp._id)) || 0,
+    }));
+
+    return res.status(200).json(result);
+  } catch (error) {
+    console.error('Error fetching team members:', error);
+    return res.status(500).json({ message: 'Server error fetching team members' });
+  }
+};
+
 module.exports = {
   getTeams,
   createTeam,
+  getTeamMembers,
 };
