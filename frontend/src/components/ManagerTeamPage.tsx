@@ -2,6 +2,24 @@ import React, { useState, useEffect } from 'react';
 import { TeamMember, User } from '../types';
 import { apiFetch } from '../api/client';
 import { useTeams } from '../context/TeamsContext';
+import {
+  Avatar,
+  Badge,
+  Card,
+  CardBody,
+  CardHeader,
+  CardTitle,
+  EmptyState,
+  ErrorBanner,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  TableSkeleton,
+} from './ui';
 
 interface ManagerTeamPageProps {
   currentUser: User;
@@ -54,119 +72,105 @@ export const ManagerTeamPage: React.FC<ManagerTeamPageProps> = ({ currentUser })
   }, []);
 
   return (
-    <div id="manager-team-page" className="max-w-6xl mx-auto py-8 px-4 space-y-6">
+    <div id="manager-team-page" className="space-y-6">
       <div>
-        <h1 id="manager-team-title" className="text-xl font-semibold text-gray-900">
+        <h1 id="manager-team-title" className="text-[24px] font-semibold text-[var(--ws-text)] tracking-tight">
           My Team
         </h1>
-        <p className="text-sm text-gray-500 mt-1">
+        <p className="text-[14px] text-[var(--ws-text-secondary)] mt-1">
           Employees in the {teamDisplayName || 'assigned'} team, their skills, experience level, and active workload.
         </p>
       </div>
 
-      <section
-        id="manager-team-section"
-        className="bg-white border border-gray-200 rounded-lg p-6 shadow-xs"
-      >
-        <div className="flex items-center justify-between mb-4 border-b border-gray-100 pb-3">
-          <h2 className="text-base font-semibold text-gray-900">
-            Team Members ({teamDisplayName || '—'})
-          </h2>
+      <Card id="manager-team-section">
+        <CardHeader>
+          <CardTitle>Team Members ({teamDisplayName || '—'})</CardTitle>
           {!isLoading && !errorMessage && (
-            <span
-              id="team-members-count"
-              className="text-xs text-gray-500 font-mono bg-gray-50 border border-gray-200 px-2.5 py-1 rounded"
-            >
+            <Badge id="team-members-count" tone="neutral" className="font-mono tabular-nums">
               Employees: {members.length}
-            </span>
+            </Badge>
           )}
-        </div>
+        </CardHeader>
+        <CardBody className="space-y-4">
+          {errorMessage && (
+            <ErrorBanner id="team-members-error">{errorMessage}</ErrorBanner>
+          )}
 
-        {errorMessage && (
-          <div
-            id="team-members-error"
-            className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded"
-          >
-            {errorMessage}
-          </div>
-        )}
-
-        {isLoading ? (
-          <div
-            id="team-members-loading"
-            className="py-12 flex flex-col items-center justify-center space-y-3 text-sm text-gray-500"
-          >
-            <div className="w-6 h-6 border-2 border-gray-300 border-t-gray-900 rounded-full animate-spin"></div>
-            <p>Loading team members...</p>
-          </div>
-        ) : members.length === 0 && !errorMessage ? (
-          <div
-            id="no-team-members-notice"
-            className="py-12 text-center text-sm text-gray-500 bg-gray-50 rounded-lg border border-dashed border-gray-200"
-          >
-            No employees in your team yet
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table id="team-members-table" className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-gray-200 text-xs font-semibold text-gray-600 uppercase tracking-wider bg-gray-50">
-                  <th className="py-2.5 px-3">Name</th>
-                  <th className="py-2.5 px-3">Email</th>
-                  <th className="py-2.5 px-3">Experience Level</th>
-                  <th className="py-2.5 px-3">Skills</th>
-                  <th className="py-2.5 px-3 text-right">Active Tasks</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200">
-                {members.map((member) => {
-                  const memberId = member._id || member.id;
-                  return (
-                    <tr key={memberId} id={`team-member-row-${memberId}`} className="hover:bg-gray-50">
-                      <td className="py-3 px-3 font-medium text-gray-900 whitespace-nowrap">
-                        {member.name}
-                      </td>
-                      <td className="py-3 px-3 text-xs font-mono text-gray-600 whitespace-nowrap">
-                        {member.email}
-                      </td>
-                      <td className="py-3 px-3 whitespace-nowrap">
-                        {member.experienceLevel ? (
-                          <span className="inline-block px-2 py-0.5 text-xs rounded font-medium capitalize bg-blue-50 text-blue-800 border border-blue-200">
-                            {member.experienceLevel}
-                          </span>
-                        ) : (
-                          <span className="text-xs text-gray-400">—</span>
-                        )}
-                      </td>
-                      <td className="py-3 px-3">
-                        {member.skills && member.skills.length > 0 ? (
-                          <div className="flex flex-wrap gap-1.5">
-                            {member.skills.map((skill) => (
-                              <span
-                                key={skill}
-                                className="inline-block px-2 py-0.5 text-xs rounded-full bg-gray-100 text-gray-800 border border-gray-200"
-                              >
-                                {skill}
-                              </span>
-                            ))}
+          {isLoading ? (
+            <TableSkeleton id="team-members-loading" rows={4} cols={5} label="Loading team members..." />
+          ) : members.length === 0 && !errorMessage ? (
+            <EmptyState
+              id="no-team-members-notice"
+              icon={
+                <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              }
+              title="No employees in your team yet"
+              description="Ask an administrator to add employee accounts to this team."
+            />
+          ) : (
+            <TableContainer>
+              <Table id="team-members-table">
+                <TableHead>
+                  <tr>
+                    <TableHeaderCell>Member</TableHeaderCell>
+                    <TableHeaderCell>Email</TableHeaderCell>
+                    <TableHeaderCell>Level</TableHeaderCell>
+                    <TableHeaderCell>Skills</TableHeaderCell>
+                    <TableHeaderCell className="text-right">Active Tasks</TableHeaderCell>
+                  </tr>
+                </TableHead>
+                <TableBody>
+                  {members.map((member) => {
+                    const memberId = member._id || member.id;
+                    return (
+                      <TableRow key={memberId} id={`team-member-row-${memberId}`}>
+                        <TableCell className="font-medium text-[var(--ws-text)] whitespace-nowrap">
+                          <div className="flex items-center gap-2.5">
+                            <Avatar name={member.name} size="sm" />
+                            <span>{member.name}</span>
                           </div>
-                        ) : (
-                          <span className="text-xs text-gray-400">No skills added</span>
-                        )}
-                      </td>
-                      <td className="py-3 px-3 text-right whitespace-nowrap">
-                        <span className="inline-block px-2.5 py-0.5 text-xs font-mono font-medium rounded bg-gray-100 text-gray-800 border border-gray-200">
-                          {member.activeTaskCount}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+                        </TableCell>
+                        <TableCell className="text-[12px] font-mono text-[var(--ws-text-secondary)] whitespace-nowrap">
+                          {member.email}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap">
+                          {member.experienceLevel ? (
+                            <Badge tone="info" className="capitalize">
+                              {member.experienceLevel}
+                            </Badge>
+                          ) : (
+                            <span className="text-[12px] text-[var(--ws-text-muted)]">—</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {member.skills && member.skills.length > 0 ? (
+                            <div className="flex flex-wrap gap-1.5">
+                              {member.skills.map((skill) => (
+                                <Badge key={skill} tone="neutral">
+                                  {skill}
+                                </Badge>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="text-[12px] text-[var(--ws-text-muted)]">No skills added</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right whitespace-nowrap">
+                          <Badge tone="primary" className="font-mono tabular-nums">
+                            {member.activeTaskCount}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </CardBody>
+      </Card>
     </div>
   );
 };

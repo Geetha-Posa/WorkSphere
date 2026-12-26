@@ -2,6 +2,30 @@ import React, { useState, useEffect } from 'react';
 import { User, UserRole } from '../types';
 import { apiFetch } from '../api/client';
 import { useTeams } from '../context/TeamsContext';
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  CardBody,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  EmptyState,
+  ErrorBanner,
+  FormField,
+  Input,
+  Select,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  TableSkeleton,
+  Toast,
+} from './ui';
 
 export const AdminPanel: React.FC = () => {
   // Teams state (cached via TeamsContext from GET /api/teams)
@@ -156,337 +180,281 @@ export const AdminPanel: React.FC = () => {
   };
 
   return (
-    <div id="admin-panel" className="max-w-6xl mx-auto py-8 px-4 space-y-8">
+    <div id="admin-panel" className="space-y-6">
       <div>
-        <h1 id="admin-title" className="text-xl font-semibold text-gray-900">
+        <h1 id="admin-title" className="text-[24px] font-semibold text-[var(--ws-text)] tracking-tight">
           Admin Panel
         </h1>
-        <p className="text-sm text-gray-500 mt-1">
+        <p className="text-[14px] text-[var(--ws-text-secondary)] mt-1">
           Manage teams, user accounts, and organization access.
         </p>
       </div>
 
       {/* Create New Team Section */}
-      <section
-        id="admin-create-team-section"
-        className="bg-white border border-gray-200 rounded-lg p-6"
-      >
-        <h2 id="create-team-heading" className="text-base font-semibold text-gray-900 mb-4">
-          Create New Team
-        </h2>
-
-        {teamSuccessNotice && (
-          <div
-            id="team-success-notice"
-            className="mb-4 p-3 bg-green-50 border border-green-200 text-green-800 text-sm rounded"
-          >
-            {teamSuccessNotice}
+      <Card id="admin-create-team-section">
+        <CardHeader>
+          <div>
+            <CardTitle id="create-team-heading">Create New Team</CardTitle>
+            <CardDescription>
+              Link a team name to a shared Google Drive folder ID.
+            </CardDescription>
           </div>
-        )}
+        </CardHeader>
+        <CardBody className="space-y-4">
+          {teamSuccessNotice && <Toast id="team-success-notice">{teamSuccessNotice}</Toast>}
+          {teamErrorNotice && <ErrorBanner id="team-error-notice">{teamErrorNotice}</ErrorBanner>}
 
-        {teamErrorNotice && (
-          <div
-            id="team-error-notice"
-            className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded"
-          >
-            {teamErrorNotice}
-          </div>
-        )}
+          <form id="create-team-form" onSubmit={handleCreateTeam} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField label="Team Name" htmlFor="team-name-input">
+                <Input
+                  id="team-name-input"
+                  type="text"
+                  required
+                  value={teamName}
+                  onChange={(e) => setTeamName(e.target.value)}
+                  placeholder="e.g. Design, Mobile, Security"
+                />
+              </FormField>
 
-        <form id="create-team-form" onSubmit={handleCreateTeam} className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label
-                htmlFor="team-name-input"
-                className="block text-xs font-medium text-gray-700 mb-1"
-              >
-                Team Name
-              </label>
-              <input
-                id="team-name-input"
-                type="text"
-                required
-                value={teamName}
-                onChange={(e) => setTeamName(e.target.value)}
-                placeholder="e.g. Design, Mobile, Security"
-                className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
-              />
+              <FormField label="Google Drive Folder ID" htmlFor="team-folder-id-input">
+                <Input
+                  id="team-folder-id-input"
+                  type="text"
+                  required
+                  value={driveFolderId}
+                  onChange={(e) => setDriveFolderId(e.target.value)}
+                  placeholder="e.g. 1kOZ_kAxRcwj4LElCBVjIGX-HSDP45ldv"
+                  className="font-mono text-[13px]"
+                />
+              </FormField>
             </div>
 
-            <div>
-              <label
-                htmlFor="team-folder-id-input"
-                className="block text-xs font-medium text-gray-700 mb-1"
-              >
-                Google Drive Folder ID
-              </label>
-              <input
-                id="team-folder-id-input"
-                type="text"
-                required
-                value={driveFolderId}
-                onChange={(e) => setDriveFolderId(e.target.value)}
-                placeholder="e.g. 1kOZ_kAxRcwj4LElCBVjIGX-HSDP45ldv"
-                className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 font-mono text-xs focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
-              />
+            <div className="pt-1">
+              <Button id="create-team-submit-button" type="submit" loading={teamSubmitting}>
+                {teamSubmitting ? 'Verifying & Adding...' : 'Add Team'}
+              </Button>
             </div>
-          </div>
-
-          <div className="pt-2">
-            <button
-              id="create-team-submit-button"
-              type="submit"
-              disabled={teamSubmitting}
-              className="bg-gray-900 hover:bg-gray-800 text-white font-medium py-2 px-5 rounded text-sm cursor-pointer transition-colors disabled:opacity-50"
-            >
-              {teamSubmitting ? 'Verifying & Adding...' : 'Add Team'}
-            </button>
-          </div>
-        </form>
-      </section>
+          </form>
+        </CardBody>
+      </Card>
 
       {/* Existing Teams Table */}
-      <section
-        id="admin-teams-list-section"
-        className="bg-white border border-gray-200 rounded-lg p-6"
-      >
-        <div className="flex items-center justify-between mb-4">
-          <h2 id="existing-teams-heading" className="text-base font-semibold text-gray-900">
-            Existing Teams
-          </h2>
-          <span id="teams-count-badge" className="text-xs text-gray-500 font-mono">
+      <Card id="admin-teams-list-section">
+        <CardHeader>
+          <CardTitle id="existing-teams-heading">Existing Teams</CardTitle>
+          <Badge id="teams-count-badge" tone="neutral" className="font-mono tabular-nums">
             Total: {teams.length}
-          </span>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table id="teams-table" className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-gray-200 text-xs font-semibold text-gray-600 uppercase tracking-wider bg-gray-50">
-                <th className="py-2.5 px-3">Team Name</th>
-                <th className="py-2.5 px-3">Drive Folder ID</th>
-                <th className="py-2.5 px-3">Created</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-200">
-              {teams.length === 0 ? (
-                <tr>
-                  <td colSpan={3} className="py-4 text-center text-sm text-gray-500">
-                    {teamsLoading ? 'Loading teams...' : 'No teams found. Create one above.'}
-                  </td>
-                </tr>
-              ) : (
-                teams.map((t) => (
-                  <tr key={t._id} id={`team-row-${t._id}`} className="hover:bg-gray-50">
-                    <td className="py-2.5 px-3 font-medium text-gray-900">{t.name}</td>
-                    <td className="py-2.5 px-3 text-gray-600 font-mono text-xs">
-                      {t.driveFolderId || '—'}
-                    </td>
-                    <td className="py-2.5 px-3 text-gray-500 text-xs">
-                      {t.createdAt ? new Date(t.createdAt).toLocaleDateString() : '—'}
-                    </td>
+          </Badge>
+        </CardHeader>
+        <CardBody>
+          {teamsLoading && teams.length === 0 ? (
+            <TableSkeleton rows={3} cols={3} label="Loading teams..." />
+          ) : teams.length === 0 ? (
+            <EmptyState
+              icon={
+                <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+                </svg>
+              }
+              title="No teams found"
+              description="Create your first team above to link a Google Drive folder."
+            />
+          ) : (
+            <TableContainer>
+              <Table id="teams-table">
+                <TableHead>
+                  <tr>
+                    <TableHeaderCell>Team Name</TableHeaderCell>
+                    <TableHeaderCell>Drive Folder ID</TableHeaderCell>
+                    <TableHeaderCell>Created</TableHeaderCell>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+                </TableHead>
+                <TableBody>
+                  {teams.map((t) => (
+                    <TableRow key={t._id} id={`team-row-${t._id}`}>
+                      <TableCell className="font-medium text-[var(--ws-text)] whitespace-nowrap">
+                        {t.name}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        <code className="inline-block px-2 py-0.5 rounded-[8px] bg-[var(--ws-neutral-bg)] border border-[var(--ws-neutral-border)] text-[var(--ws-text-secondary)] font-mono text-[12px] select-all">
+                          {t.driveFolderId || '—'}
+                        </code>
+                      </TableCell>
+                      <TableCell className="text-[var(--ws-text-muted)] text-[12px] tabular-nums whitespace-nowrap">
+                        {t.createdAt ? new Date(t.createdAt).toLocaleDateString() : '—'}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </CardBody>
+      </Card>
 
       {/* Create New User Section */}
-      <section
-        id="admin-create-user-section"
-        className="bg-white border border-gray-200 rounded-lg p-6"
-      >
-        <h2 id="create-user-heading" className="text-base font-semibold text-gray-900 mb-4">
-          Create New User
-        </h2>
-
-        {userSuccessNotice && (
-          <div
-            id="admin-success-notice"
-            className="mb-4 p-3 bg-green-50 border border-green-200 text-green-800 text-sm rounded"
-          >
-            {userSuccessNotice}
+      <Card id="admin-create-user-section">
+        <CardHeader>
+          <div>
+            <CardTitle id="create-user-heading">Create New User</CardTitle>
+            <CardDescription>
+              Provision manager or employee accounts assigned to a team.
+            </CardDescription>
           </div>
-        )}
+        </CardHeader>
+        <CardBody className="space-y-4">
+          {userSuccessNotice && <Toast id="admin-success-notice">{userSuccessNotice}</Toast>}
+          {userErrorNotice && <ErrorBanner id="admin-error-notice">{userErrorNotice}</ErrorBanner>}
 
-        {userErrorNotice && (
-          <div
-            id="admin-error-notice"
-            className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded"
-          >
-            {userErrorNotice}
-          </div>
-        )}
-
-        <form id="create-user-form" onSubmit={handleCreateUser} className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label
-                htmlFor="user-name-input"
-                className="block text-xs font-medium text-gray-700 mb-1"
-              >
-                Full Name
-              </label>
-              <input
-                id="user-name-input"
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Jane Doe"
-                className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="user-email-input"
-                className="block text-xs font-medium text-gray-700 mb-1"
-              >
-                Email Address
-              </label>
-              <input
-                id="user-email-input"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="e.g. jane@test.com"
-                className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="user-password-input"
-                className="block text-xs font-medium text-gray-700 mb-1"
-              >
-                Password
-              </label>
-              <input
-                id="user-password-input"
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter user password"
-                className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="user-role-select"
-                className="block text-xs font-medium text-gray-700 mb-1"
-              >
-                Role
-              </label>
-              <select
-                id="user-role-select"
-                value={role}
-                onChange={(e) => setRole(e.target.value as 'manager' | 'employee')}
-                className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 bg-white focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
-              >
-                <option value="manager">Manager</option>
-                <option value="employee">Employee</option>
-              </select>
-            </div>
-
-            {['manager', 'employee'].includes(role) && (
-              <div className="md:col-span-2">
-                <label
-                  htmlFor="user-team-select"
-                  className="block text-xs font-medium text-gray-700 mb-1"
-                >
-                  Team
-                </label>
-                <select
-                  id="user-team-select"
+          <form id="create-user-form" onSubmit={handleCreateUser} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField label="Full Name" htmlFor="user-name-input">
+                <Input
+                  id="user-name-input"
+                  type="text"
                   required
-                  value={team}
-                  onChange={(e) => setTeam(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 bg-white focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
-                >
-                  <option value="">Select a team</option>
-                  {teams.map((t) => (
-                    <option key={t._id} value={t._id}>
-                      {t.name}
-                    </option>
-                  ))}
-                </select>
-                {teams.length === 0 && !teamsLoading && (
-                  <p className="text-xs text-amber-600 mt-1">
-                    No teams available. Create a team above before adding users.
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. Jane Doe"
+                />
+              </FormField>
 
-          <div className="pt-2">
-            <button
-              id="create-user-submit-button"
-              type="submit"
-              disabled={userSubmitting}
-              className="bg-gray-900 hover:bg-gray-800 text-white font-medium py-2 px-5 rounded text-sm cursor-pointer transition-colors disabled:opacity-50"
-            >
-              {userSubmitting ? 'Adding...' : 'Add User'}
-            </button>
-          </div>
-        </form>
-      </section>
+              <FormField label="Email Address" htmlFor="user-email-input">
+                <Input
+                  id="user-email-input"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="e.g. jane@test.com"
+                />
+              </FormField>
+
+              <FormField label="Password" htmlFor="user-password-input">
+                <Input
+                  id="user-password-input"
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter user password"
+                />
+              </FormField>
+
+              <FormField label="Role" htmlFor="user-role-select">
+                <Select
+                  id="user-role-select"
+                  value={role}
+                  onChange={(e) => setRole(e.target.value as 'manager' | 'employee')}
+                >
+                  <option value="manager">Manager</option>
+                  <option value="employee">Employee</option>
+                </Select>
+              </FormField>
+
+              {['manager', 'employee'].includes(role) && (
+                <FormField
+                  label="Team"
+                  htmlFor="user-team-select"
+                  className="md:col-span-2"
+                  hint={
+                    teams.length === 0 && !teamsLoading
+                      ? 'No teams available. Create a team above before adding users.'
+                      : null
+                  }
+                >
+                  <Select
+                    id="user-team-select"
+                    required
+                    value={team}
+                    onChange={(e) => setTeam(e.target.value)}
+                  >
+                    <option value="">Select a team</option>
+                    {teams.map((t) => (
+                      <option key={t._id} value={t._id}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </Select>
+                </FormField>
+              )}
+            </div>
+
+            <div className="pt-1">
+              <Button id="create-user-submit-button" type="submit" loading={userSubmitting}>
+                {userSubmitting ? 'Adding...' : 'Add User'}
+              </Button>
+            </div>
+          </form>
+        </CardBody>
+      </Card>
 
       {/* Existing Users Table */}
-      <section
-        id="admin-user-list-section"
-        className="bg-white border border-gray-200 rounded-lg p-6"
-      >
-        <div className="flex items-center justify-between mb-4">
-          <h2 id="existing-users-heading" className="text-base font-semibold text-gray-900">
-            Existing Users
-          </h2>
-          <span id="user-count-badge" className="text-xs text-gray-500 font-mono">
+      <Card id="admin-user-list-section">
+        <CardHeader>
+          <CardTitle id="existing-users-heading">Existing Users</CardTitle>
+          <Badge id="user-count-badge" tone="neutral" className="font-mono tabular-nums">
             Total: {users.length}
-          </span>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table id="users-table" className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-gray-200 text-xs font-semibold text-gray-600 uppercase tracking-wider bg-gray-50">
-                <th className="py-2.5 px-3">Name</th>
-                <th className="py-2.5 px-3">Email</th>
-                <th className="py-2.5 px-3">Role</th>
-                <th className="py-2.5 px-3">Team</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-200">
-              {users.map((u) => (
-                <tr key={u.id} id={`user-row-${u.id}`} className="hover:bg-gray-50">
-                  <td className="py-2.5 px-3 font-medium text-gray-900">{u.name}</td>
-                  <td className="py-2.5 px-3 text-gray-600 font-mono text-xs">{u.email}</td>
-                  <td className="py-2.5 px-3">
-                    <span
-                      className={`inline-block px-2 py-0.5 text-xs rounded font-medium capitalize ${
-                        u.role === 'admin'
-                          ? 'bg-purple-100 text-purple-800'
-                          : u.role === 'manager'
-                            ? 'bg-blue-100 text-blue-800'
-                            : 'bg-gray-100 text-gray-800'
-                      }`}
-                    >
-                      {u.role}
-                    </span>
-                  </td>
-                  <td className="py-2.5 px-3 text-gray-700">{u.team ? getTeamName(u.team) : '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+          </Badge>
+        </CardHeader>
+        <CardBody>
+          {users.length === 0 ? (
+            <EmptyState
+              icon={
+                <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              }
+              title="No users found"
+              description="Create a manager or employee account above."
+            />
+          ) : (
+            <TableContainer>
+              <Table id="users-table">
+                <TableHead>
+                  <tr>
+                    <TableHeaderCell>Name</TableHeaderCell>
+                    <TableHeaderCell>Email</TableHeaderCell>
+                    <TableHeaderCell>Role</TableHeaderCell>
+                    <TableHeaderCell>Team</TableHeaderCell>
+                  </tr>
+                </TableHead>
+                <TableBody>
+                  {users.map((u) => (
+                    <TableRow key={u.id} id={`user-row-${u.id}`}>
+                      <TableCell className="font-medium text-[var(--ws-text)] whitespace-nowrap">
+                        <div className="flex items-center gap-2.5">
+                          <Avatar name={u.name} size="sm" />
+                          <span>{u.name}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-[var(--ws-text-secondary)] font-mono text-[12px] whitespace-nowrap">
+                        {u.email}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        <Badge
+                          tone={u.role === 'admin' ? 'primary' : u.role === 'manager' ? 'info' : 'neutral'}
+                          className="capitalize"
+                        >
+                          {u.role}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        {u.team ? (
+                          <Badge tone="neutral">{getTeamName(u.team)}</Badge>
+                        ) : (
+                          <span className="text-[var(--ws-text-muted)]">—</span>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </CardBody>
+      </Card>
     </div>
   );
 };

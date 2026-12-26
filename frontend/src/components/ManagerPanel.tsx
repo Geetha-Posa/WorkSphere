@@ -3,6 +3,38 @@ import { EmployeeSuggestion, Task, TeamMember, User } from '../types';
 import { apiFetch } from '../api/client';
 import { viewTaskDocument } from '../utils/documentViewer';
 import { useTeams } from '../context/TeamsContext';
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  CardBody,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Drawer,
+  EmptyState,
+  ErrorBanner,
+  FormField,
+  Input,
+  Modal,
+  ProgressBar,
+  Select,
+  Skeleton,
+  TabButton,
+  TabList,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  Textarea,
+  Toast,
+  getPriorityBadgeTone,
+  getStatusBadgeTone,
+} from './ui';
 
 export interface DriveFile {
   id: string;
@@ -485,404 +517,361 @@ export const ManagerPanel: React.FC<ManagerPanelProps> = ({ currentUser }) => {
     statusFilter === 'all' ? tasks : tasks.filter((t) => t.status === statusFilter);
 
   return (
-    <div id="manager-panel" className="max-w-6xl mx-auto py-8 px-4 space-y-6">
-      <div>
-        <h1 id="manager-title" className="text-xl font-semibold text-gray-900">
-          Manager Panel
-        </h1>
-        <p className="text-sm text-gray-500 mt-1">
-          Manage and sync team documents from Google Drive ({teamDisplayName} team).
-        </p>
+    <div id="manager-panel" className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 id="manager-title" className="text-[24px] font-semibold text-[var(--ws-text)] tracking-tight">
+            Manager Panel
+          </h1>
+          <p className="text-[14px] text-[var(--ws-text-secondary)] mt-1">
+            Manage and sync team documents from Google Drive ({teamDisplayName} team).
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <Badge id="synced-files-count" tone="neutral" className="font-mono tabular-nums">
+            Files: {tasks.length}
+          </Badge>
+          <Button
+            id="sync-now-button"
+            variant="primary"
+            loading={isSyncing}
+            onClick={handleSyncNow}
+          >
+            {!isSyncing && (
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                />
+              </svg>
+            )}
+            <span>{isSyncing ? 'Syncing Drive...' : 'Sync now'}</span>
+          </Button>
+        </div>
       </div>
 
       {/* Google Drive Files & Tasks Section */}
-      <section
-        id="synced-drive-files-section"
-        className="bg-white border border-gray-200 rounded-lg p-6 shadow-xs"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-6 border-b border-gray-100 pb-4">
+      <Card id="synced-drive-files-section">
+        <CardHeader>
           <div>
-            <h2 id="synced-files-heading" className="text-base font-semibold text-gray-900">
+            <CardTitle id="synced-files-heading">
               Synced Team Drive Files ({teamDisplayName})
-            </h2>
-            <p className="text-xs text-gray-500 mt-0.5">
+            </CardTitle>
+            <CardDescription>
               Pull files directly from your team's designated Google Drive folder and assign tasks.
-            </p>
+            </CardDescription>
           </div>
+        </CardHeader>
 
-          <div className="flex items-center gap-3">
-            <button
-              id="sync-now-button"
-              onClick={handleSyncNow}
-              disabled={isSyncing}
-              className="bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium py-1.5 px-4 rounded cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              {isSyncing ? 'Syncing Drive...' : 'Sync now'}
-            </button>
-
-            <span
-              id="synced-files-count"
-              className="text-xs text-gray-500 font-mono bg-gray-50 border border-gray-200 px-2.5 py-1 rounded"
-            >
-              Files: {tasks.length}
-            </span>
-          </div>
-        </div>
-
-        {syncStatus && (
-          <div
-            id="sync-status-notice"
-            className="mb-4 p-3 bg-green-50 border border-green-200 text-green-800 text-sm rounded flex items-center justify-between"
-          >
-            <span>{syncStatus}</span>
-          </div>
-        )}
-
-        {syncError && (
-          <div
-            id="sync-error-notice"
-            className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded"
-          >
-            {syncError}
-          </div>
-        )}
-
-        {assignSuccess && (
-          <div
-            id="assign-success-notice"
-            className="mb-4 p-3 bg-green-50 border border-green-200 text-green-800 text-sm rounded flex items-center justify-between"
-          >
-            <span>{assignSuccess}</span>
-            <button
-              type="button"
-              onClick={() => setAssignSuccess(null)}
-              className="text-xs text-green-700 hover:text-green-900 cursor-pointer"
-            >
-              Dismiss
-            </button>
-          </div>
-        )}
-
-        {documentError && (
-          <div
-            id="manager-document-error"
-            className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded flex items-center justify-between"
-          >
-            <span>{documentError}</span>
-            <button
-              type="button"
-              onClick={() => setDocumentError(null)}
-              className="text-xs text-red-700 hover:text-red-900 cursor-pointer"
-            >
-              Dismiss
-            </button>
-          </div>
-        )}
-
-        {reviewSuccess && (
-          <div
-            id="manager-review-success"
-            className="mb-4 p-3 bg-green-50 border border-green-200 text-green-800 text-sm rounded flex items-center justify-between"
-          >
-            <span>{reviewSuccess}</span>
-            <button
-              type="button"
-              onClick={() => setReviewSuccess(null)}
-              className="text-xs text-green-700 hover:text-green-900 cursor-pointer"
-            >
-              Dismiss
-            </button>
-          </div>
-        )}
-
-        {/* Task Status Filter Tabs */}
-        {tasks.length > 0 && (
-          <div id="manager-task-filter-tabs" className="flex flex-wrap items-center gap-2 mb-4">
-            <button
-              type="button"
-              id="filter-tab-all"
-              onClick={() => setStatusFilter('all')}
-              className={`text-xs font-medium px-3 py-1.5 rounded border transition-colors cursor-pointer ${
-                statusFilter === 'all'
-                  ? 'bg-gray-900 text-white border-gray-900'
-                  : 'bg-white text-gray-700 border-gray-300 hover:border-gray-400'
-              }`}
-            >
-              All ({tasks.length})
-            </button>
-            <button
-              type="button"
-              id="filter-tab-unassigned"
-              onClick={() => setStatusFilter('unassigned')}
-              className={`text-xs font-medium px-3 py-1.5 rounded border transition-colors cursor-pointer ${
-                statusFilter === 'unassigned'
-                  ? 'bg-gray-900 text-white border-gray-900'
-                  : 'bg-white text-gray-700 border-gray-300 hover:border-gray-400'
-              }`}
-            >
-              Unassigned ({unassignedCount})
-            </button>
-            <button
-              type="button"
-              id="filter-tab-pending-review"
-              onClick={() => setStatusFilter('pending review')}
-              className={`inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded border transition-colors cursor-pointer ${
-                statusFilter === 'pending review'
-                  ? 'bg-gray-900 text-white border-gray-900'
-                  : 'bg-white text-gray-700 border-gray-300 hover:border-gray-400'
-              }`}
-            >
-              <span>Pending review</span>
-              <span
-                id="pending-review-count-badge"
-                className={`px-1.5 py-0.2 rounded-full text-xs font-mono ${
-                  statusFilter === 'pending review'
-                    ? 'bg-amber-400 text-gray-900'
-                    : pendingReviewCount > 0
-                      ? 'bg-amber-100 text-amber-800'
-                      : 'bg-gray-100 text-gray-600'
-                }`}
-              >
-                {pendingReviewCount}
-              </span>
-            </button>
-            <button
-              type="button"
-              id="filter-tab-resolved"
-              onClick={() => setStatusFilter('resolved')}
-              className={`text-xs font-medium px-3 py-1.5 rounded border transition-colors cursor-pointer ${
-                statusFilter === 'resolved'
-                  ? 'bg-gray-900 text-white border-gray-900'
-                  : 'bg-white text-gray-700 border-gray-300 hover:border-gray-400'
-              }`}
-            >
-              Resolved ({resolvedCount})
-            </button>
-          </div>
-        )}
-
-        {tasks.length === 0 ? (
-          <div
-            id="no-synced-files-notice"
-            className="py-12 text-center text-sm text-gray-500 bg-gray-50 rounded-lg border border-dashed border-gray-200"
-          >
-            {isSyncing
-              ? 'Fetching files from Google Drive...'
-              : 'No Drive files synced yet. Click "Sync now" above to load documents.'}
-          </div>
-        ) : filteredTasks.length === 0 ? (
-          <div
-            id="no-filtered-tasks-notice"
-            className="py-10 text-center text-sm text-gray-500 bg-gray-50 rounded-lg border border-dashed border-gray-200"
-          >
-            No tasks match the "{statusFilter}" filter.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table id="synced-files-table" className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-gray-200 text-xs font-semibold text-gray-600 uppercase tracking-wider bg-gray-50">
-                  <th className="py-2.5 px-3">Task / File</th>
-                  <th className="py-2.5 px-3">Status</th>
-                  <th className="py-2.5 px-3">Last Modified</th>
-                  <th className="py-2.5 px-3 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200">
-                {filteredTasks.map((task) => {
-                  const keyId = task._id || task.id || task.driveFileId || '';
-                  const displayName = task.title || task.filename || 'Untitled task';
-                  const displayDate = task.updatedAt || task.createdAt || '';
-                  const isUnassigned = task.status === 'unassigned';
-                  const isPendingReview = task.status === 'pending review';
-                  const isSummaryReady = task.summaryStatus === 'done';
-                  const assigneeName = getAssigneeName(task);
-                  const isActiveTask =
-                    (activeSuggestTask &&
-                      (activeSuggestTask._id || activeSuggestTask.id) === (task._id || task.id)) ||
-                    (activeReviewTask &&
-                      (activeReviewTask._id || activeReviewTask.id) === (task._id || task.id));
-
-                  return (
-                    <tr
-                      key={keyId}
-                      id={`drive-file-row-${keyId}`}
-                      className={isActiveTask ? 'bg-gray-50' : 'hover:bg-gray-50'}
-                    >
-                      <td className="py-3 px-3">
-                        <div className="font-medium text-gray-900 flex items-center gap-2">
-                          <svg
-                            className="w-4 h-4 text-blue-600 flex-shrink-0"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M7 21h10a2 2 0 002-2V7.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 1H7a2 2 0 00-2 2v16a2 2 0 002 2z"
-                            />
-                          </svg>
-                          <span>{displayName}</span>
-                        </div>
-                        {task.title && task.filename && (
-                          <div className="text-xs text-gray-400 font-mono pl-6 mt-0.5">
-                            {task.filename}
-                          </div>
-                        )}
-                      </td>
-
-                      <td className="py-3 px-3 whitespace-nowrap">
-                        {isUnassigned ? (
-                          <span className="inline-block px-2 py-0.5 text-xs rounded font-medium bg-gray-100 text-gray-700 capitalize">
-                            unassigned
-                          </span>
-                        ) : isPendingReview ? (
-                          <span className="inline-block px-2 py-0.5 text-xs rounded font-medium bg-amber-100 text-amber-800">
-                            Pending review{assigneeName ? ` · ${assigneeName}` : ''}
-                          </span>
-                        ) : task.status === 'resolved' ? (
-                          <span className="inline-block px-2 py-0.5 text-xs rounded font-medium bg-green-100 text-green-800">
-                            Resolved{assigneeName ? ` · ${assigneeName}` : ''}
-                          </span>
-                        ) : (
-                          <span className="inline-block px-2 py-0.5 text-xs rounded font-medium bg-blue-50 text-blue-800 border border-blue-200">
-                            {assigneeName ? `Assigned to ${assigneeName}` : task.status}
-                          </span>
-                        )}
-                      </td>
-
-                      <td className="py-3 px-3 text-xs text-gray-600 whitespace-nowrap">
-                        {formatDate(displayDate)}
-                      </td>
-
-                      <td className="py-3 px-3 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-2">
-                          <button
-                            type="button"
-                            id={`manager-view-doc-btn-${keyId}`}
-                            disabled={Boolean(viewingTaskId)}
-                            onClick={() => handleViewDocument(task)}
-                            className="text-xs font-medium px-3 py-1.5 rounded border border-gray-300 hover:border-gray-900 bg-white text-gray-800 hover:text-gray-900 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                          >
-                            {viewingTaskId === (task._id || task.id) ? 'Opening...' : 'View document'}
-                          </button>
-                          {isPendingReview && (
-                            <button
-                              type="button"
-                              id={`review-task-btn-${keyId}`}
-                              onClick={() => handleOpenReviewPanel(task)}
-                              className="text-xs font-medium px-3 py-1.5 rounded bg-amber-600 hover:bg-amber-700 text-white cursor-pointer transition-colors"
-                            >
-                              Review
-                            </button>
-                          )}
-                          {isUnassigned && (
-                            <button
-                              type="button"
-                              id={`suggest-employee-btn-${keyId}`}
-                              disabled={!isSummaryReady}
-                              title={!isSummaryReady ? 'Summary not ready' : undefined}
-                              onClick={() => handleSuggestEmployee(task)}
-                              className={`text-xs font-medium px-3 py-1.5 rounded transition-colors ${
-                                isSummaryReady
-                                  ? 'bg-gray-900 hover:bg-gray-800 text-white cursor-pointer'
-                                  : 'bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed'
-                              }`}
-                            >
-                              Suggest employee
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      {/* Review Pending Submission Panel */}
-      {activeReviewTask && (
-        <section
-          id="manager-review-panel"
-          className="bg-white border border-gray-200 rounded-lg p-6 shadow-xs space-y-5"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-4">
-            <div>
-              <h2 className="text-base font-semibold text-gray-900">
-                Review Submission:{' '}
-                <span className="text-gray-700">
-                  "{activeReviewTask.title || activeReviewTask.filename || 'Task'}"
-                </span>
-              </h2>
-              <p className="text-xs text-gray-500 mt-0.5">
-                Submitted by {getAssigneeName(activeReviewTask) || 'employee'}
-                {activeReviewTask.submission?.submittedAt
-                  ? ` on ${formatDate(activeReviewTask.submission.submittedAt)}`
-                  : ''}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                id="review-panel-view-doc-btn"
-                disabled={Boolean(viewingTaskId)}
-                onClick={() => handleViewDocument(activeReviewTask)}
-                className="text-xs font-medium px-3 py-1.5 rounded border border-gray-300 hover:border-gray-900 bg-white text-gray-800 hover:text-gray-900 cursor-pointer disabled:opacity-50"
-              >
-                {viewingTaskId === (activeReviewTask._id || activeReviewTask.id)
-                  ? 'Opening...'
-                  : 'View document'}
-              </button>
-              <button
-                type="button"
-                id="close-review-panel-btn"
-                onClick={handleCloseReviewPanel}
-                className="text-xs text-gray-600 hover:text-gray-900 border border-gray-300 hover:border-gray-400 px-3 py-1.5 rounded cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-
-          {reviewError && (
-            <div
-              id="manager-review-error"
-              className="p-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded"
-            >
-              {reviewError}
-            </div>
+        <CardBody className="space-y-4">
+          {syncStatus && (
+            <Toast id="sync-status-notice" tone={isSyncing ? 'info' : 'success'}>
+              {syncStatus}
+            </Toast>
           )}
 
+          {syncError && <ErrorBanner id="sync-error-notice">{syncError}</ErrorBanner>}
+
+          {assignSuccess && (
+            <Toast id="assign-success-notice" tone="success" onDismiss={() => setAssignSuccess(null)}>
+              {assignSuccess}
+            </Toast>
+          )}
+
+          {documentError && (
+            <ErrorBanner id="manager-document-error" onDismiss={() => setDocumentError(null)}>
+              {documentError}
+            </ErrorBanner>
+          )}
+
+          {reviewSuccess && (
+            <Toast id="manager-review-success" tone="success" onDismiss={() => setReviewSuccess(null)}>
+              {reviewSuccess}
+            </Toast>
+          )}
+
+          {/* Task Status Filter Tabs */}
+          {tasks.length > 0 && (
+            <TabList id="manager-task-filter-tabs">
+              <TabButton
+                id="filter-tab-all"
+                active={statusFilter === 'all'}
+                count={tasks.length}
+                onClick={() => setStatusFilter('all')}
+              >
+                All
+              </TabButton>
+              <TabButton
+                id="filter-tab-unassigned"
+                active={statusFilter === 'unassigned'}
+                count={unassignedCount}
+                onClick={() => setStatusFilter('unassigned')}
+              >
+                Unassigned
+              </TabButton>
+              <TabButton
+                id="filter-tab-pending-review"
+                active={statusFilter === 'pending review'}
+                count={pendingReviewCount}
+                badgeId="pending-review-count-badge"
+                highlightBadge
+                onClick={() => setStatusFilter('pending review')}
+              >
+                Pending review
+              </TabButton>
+              <TabButton
+                id="filter-tab-resolved"
+                active={statusFilter === 'resolved'}
+                count={resolvedCount}
+                onClick={() => setStatusFilter('resolved')}
+              >
+                Resolved
+              </TabButton>
+            </TabList>
+          )}
+
+          {tasks.length === 0 ? (
+            <EmptyState
+              id="no-synced-files-notice"
+              icon={
+                <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
+                </svg>
+              }
+              title={isSyncing ? 'Fetching files from Google Drive...' : 'No Drive files synced yet'}
+              description={
+                isSyncing
+                  ? 'Downloading, extracting, and summarizing team documents.'
+                  : 'Click "Sync now" above to load documents from your team folder.'
+              }
+            />
+          ) : filteredTasks.length === 0 ? (
+            <EmptyState
+              id="no-filtered-tasks-notice"
+              title={`No tasks match the "${statusFilter}" filter`}
+              description="Switch to another tab above to view tasks in other stages."
+            />
+          ) : (
+            <TableContainer>
+              <Table id="synced-files-table">
+                <TableHead>
+                  <tr>
+                    <TableHeaderCell>Task / File</TableHeaderCell>
+                    <TableHeaderCell>Project</TableHeaderCell>
+                    <TableHeaderCell>Deadline</TableHeaderCell>
+                    <TableHeaderCell>Priority</TableHeaderCell>
+                    <TableHeaderCell>Status</TableHeaderCell>
+                    <TableHeaderCell className="text-right">Action</TableHeaderCell>
+                  </tr>
+                </TableHead>
+                <TableBody>
+                  {filteredTasks.map((task) => {
+                    const keyId = task._id || task.id || task.driveFileId || '';
+                    const displayName = task.title || task.filename || 'Untitled task';
+                    const isUnassigned = task.status === 'unassigned';
+                    const isPendingReview = task.status === 'pending review';
+                    const isSummaryReady = task.summaryStatus === 'done';
+                    const assigneeName = getAssigneeName(task);
+                    const deadlineMs = task.deadline ? new Date(task.deadline).getTime() : NaN;
+                    const taskOverdue =
+                      Boolean(task.deadline) &&
+                      task.status !== 'resolved' &&
+                      Number.isFinite(deadlineMs) &&
+                      deadlineMs < Date.now();
+                    const isActiveTask =
+                      (activeSuggestTask &&
+                        (activeSuggestTask._id || activeSuggestTask.id) === (task._id || task.id)) ||
+                      (activeReviewTask &&
+                        (activeReviewTask._id || activeReviewTask.id) === (task._id || task.id));
+
+                    return (
+                      <TableRow key={keyId} id={`drive-file-row-${keyId}`} active={Boolean(isActiveTask)}>
+                        <TableCell>
+                          <div className="font-medium text-[var(--ws-text)] flex items-center gap-2">
+                            <svg
+                              className="w-4 h-4 text-[var(--ws-primary)] shrink-0"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M7 21h10a2 2 0 002-2V7.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 1H7a2 2 0 00-2 2v16a2 2 0 002 2z"
+                              />
+                            </svg>
+                            <span>{displayName}</span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2 pl-6 mt-1">
+                            {task.title && task.filename && (
+                              <span className="text-[12px] text-[var(--ws-text-muted)] font-mono">
+                                {task.filename}
+                              </span>
+                            )}
+                            {task.summaryStatus === 'failed' ? (
+                              <Badge tone="danger">Summary failed</Badge>
+                            ) : task.summaryStatus === 'done' ? (
+                              <Badge tone="neutral">Summarized</Badge>
+                            ) : null}
+                          </div>
+                        </TableCell>
+
+                        <TableCell className="text-[var(--ws-text-secondary)]">
+                          {task.project || '—'}
+                        </TableCell>
+
+                        <TableCell className="whitespace-nowrap tabular-nums">
+                          {task.deadline ? (
+                            <span
+                              className={
+                                taskOverdue
+                                  ? 'text-[var(--ws-danger-text)] font-medium'
+                                  : 'text-[var(--ws-text-secondary)]'
+                              }
+                            >
+                              {new Date(task.deadline).toLocaleDateString(undefined, { dateStyle: 'medium' })}
+                              {taskOverdue ? ' (Overdue)' : ''}
+                            </span>
+                          ) : (
+                            <span className="text-[var(--ws-text-muted)]">—</span>
+                          )}
+                        </TableCell>
+
+                        <TableCell className="whitespace-nowrap">
+                          {task.priority ? (
+                            <Badge tone={getPriorityBadgeTone(task.priority)} className="capitalize">
+                              {task.priority}
+                            </Badge>
+                          ) : (
+                            <span className="text-[12px] text-[var(--ws-text-muted)]">—</span>
+                          )}
+                        </TableCell>
+
+                        <TableCell className="whitespace-nowrap">
+                          <Badge tone={getStatusBadgeTone(task.status)} className="capitalize">
+                            {task.status === 'pending review'
+                              ? `Pending review${assigneeName ? ` · ${assigneeName}` : ''}`
+                              : task.status === 'resolved'
+                                ? `Resolved${assigneeName ? ` · ${assigneeName}` : ''}`
+                                : task.status === 'assigned'
+                                  ? assigneeName
+                                    ? `Assigned · ${assigneeName}`
+                                    : 'Assigned'
+                                  : 'Unassigned'}
+                          </Badge>
+                        </TableCell>
+
+                        <TableCell className="text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-2">
+                            <Button
+                              id={`manager-view-doc-btn-${keyId}`}
+                              variant="secondary"
+                              size="sm"
+                              disabled={Boolean(viewingTaskId)}
+                              onClick={() => handleViewDocument(task)}
+                            >
+                              {viewingTaskId === (task._id || task.id) ? 'Opening...' : 'View document'}
+                            </Button>
+                            {isPendingReview && (
+                              <Button
+                                id={`review-task-btn-${keyId}`}
+                                variant="primary"
+                                size="sm"
+                                onClick={() => handleOpenReviewPanel(task)}
+                              >
+                                Review
+                              </Button>
+                            )}
+                            {isUnassigned && (
+                              <Button
+                                id={`suggest-employee-btn-${keyId}`}
+                                variant="primary"
+                                size="sm"
+                                disabled={!isSummaryReady}
+                                title={!isSummaryReady ? 'Summary not ready' : undefined}
+                                onClick={() => handleSuggestEmployee(task)}
+                              >
+                                Suggest employee
+                              </Button>
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </CardBody>
+      </Card>
+
+      {/* Review Pending Submission Drawer */}
+      {activeReviewTask && (
+        <Drawer
+          id="manager-review-panel"
+          title={
+            <>
+              Review Submission:{' '}
+              <span className="text-[#4B5563] font-medium">
+                "{activeReviewTask.title || activeReviewTask.filename || 'Task'}"
+              </span>
+            </>
+          }
+          subtitle={
+            <>
+              Submitted by {getAssigneeName(activeReviewTask) || 'employee'}
+              {activeReviewTask.submission?.submittedAt
+                ? ` on ${formatDate(activeReviewTask.submission.submittedAt)}`
+                : ''}
+            </>
+          }
+          onClose={handleCloseReviewPanel}
+          closeButtonId="close-review-panel-btn"
+          headerActions={
+            <Button
+              id="review-panel-view-doc-btn"
+              variant="secondary"
+              size="sm"
+              disabled={Boolean(viewingTaskId)}
+              onClick={() => handleViewDocument(activeReviewTask)}
+            >
+              {viewingTaskId === (activeReviewTask._id || activeReviewTask.id)
+                ? 'Opening...'
+                : 'View document'}
+            </Button>
+          }
+        >
+          {reviewError && <ErrorBanner id="manager-review-error">{reviewError}</ErrorBanner>}
+
           {/* Employee submission note & links */}
-          <div className="space-y-3">
-            <div>
-              <h3 className="text-xs font-medium text-gray-600 uppercase tracking-wider mb-1">
+          <div className="space-y-4">
+            <div className="min-w-0">
+              <h3 className="text-[13px] leading-[1.5] font-semibold text-[#4B5563] uppercase tracking-wider mb-1.5">
                 Employee Note
               </h3>
-              <p className="text-sm text-gray-800 whitespace-pre-wrap bg-gray-50 border border-gray-200 rounded p-3">
+              <p className="text-[15px] leading-[1.5] text-[#111827] whitespace-pre-wrap break-words bg-slate-50 border border-slate-200 rounded-[10px] p-4">
                 {activeReviewTask.submission?.note || 'No note provided.'}
               </p>
             </div>
 
-            <div>
-              <h3 className="text-xs font-medium text-gray-600 uppercase tracking-wider mb-1">
+            <div className="min-w-0">
+              <h3 className="text-[13px] leading-[1.5] font-semibold text-[#4B5563] uppercase tracking-wider mb-1.5">
                 Submitted Links
               </h3>
               {activeReviewTask.submission?.links &&
               activeReviewTask.submission.links.length > 0 ? (
-                <ul className="space-y-1.5">
+                <ul className="space-y-2">
                   {activeReviewTask.submission.links.map((url) => (
-                    <li key={url}>
+                    <li key={url} className="min-w-0">
                       <a
                         href={url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-xs font-mono text-blue-700 hover:underline break-all"
+                        className="block text-[14px] leading-[1.5] font-mono text-[var(--ws-primary)] hover:underline break-all"
                       >
                         {url}
                       </a>
@@ -890,58 +879,52 @@ export const ManagerPanel: React.FC<ManagerPanelProps> = ({ currentUser }) => {
                   ))}
                 </ul>
               ) : (
-                <span className="text-xs text-gray-400">No links provided.</span>
+                <span className="text-[14px] leading-[1.5] text-[#4B5563]">No links provided.</span>
               )}
             </div>
           </div>
 
-          {/* Approve confirmation */}
+          {/* Approve confirmation Modal */}
           {confirmApprove && (
-            <div
+            <Modal
               id="approve-confirm-box"
-              className="p-4 bg-green-50 border border-green-200 rounded-lg flex flex-wrap items-center justify-between gap-3"
+              title="Approve Submission"
+              actions={
+                <>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={isApproving}
+                    onClick={() => setConfirmApprove(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    id="confirm-approve-btn"
+                    variant="success"
+                    size="sm"
+                    loading={isApproving}
+                    onClick={handleConfirmApprove}
+                  >
+                    {isApproving ? 'Approving...' : 'Confirm Approve'}
+                  </Button>
+                </>
+              }
             >
-              <div className="text-sm text-green-900">
-                Approve this submission and mark the task as resolved
-                {approveRating ? ` with a ${approveRating}/5 rating` : ''}?
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={isApproving}
-                  onClick={() => setConfirmApprove(false)}
-                  className="text-xs font-medium px-3 py-1.5 rounded border border-gray-300 bg-white text-gray-700 hover:text-gray-900 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  id="confirm-approve-btn"
-                  disabled={isApproving}
-                  onClick={handleConfirmApprove}
-                  className="text-xs font-medium px-4 py-1.5 rounded bg-green-700 hover:bg-green-800 text-white cursor-pointer disabled:opacity-50"
-                >
-                  {isApproving ? 'Approving...' : 'Confirm Approve'}
-                </button>
-              </div>
-            </div>
+              Approve this submission and mark the task as resolved
+              {approveRating ? ` with a ${approveRating}/5 rating` : ''}?
+            </Modal>
           )}
 
           {/* Approve & Reassign controls */}
-          <div className="pt-4 border-t border-gray-100 flex flex-wrap items-end justify-between gap-4">
+          <div className="pt-4 border-t border-slate-200 flex flex-wrap items-end justify-between gap-4">
             <div className="flex flex-wrap items-end gap-3">
-              <div>
-                <label
-                  htmlFor="approve-rating-select"
-                  className="block text-xs font-medium text-gray-700 mb-1"
-                >
-                  Rating (optional)
-                </label>
-                <select
+              <FormField label="Rating (optional)" htmlFor="approve-rating-select">
+                <Select
                   id="approve-rating-select"
                   value={approveRating}
                   onChange={(e) => setApproveRating(e.target.value)}
-                  className="px-3 py-2 border border-gray-300 rounded text-xs text-gray-900 bg-white focus:outline-none focus:ring-1 focus:ring-gray-400"
+                  className="text-[14px]"
                 >
                   <option value="">No rating</option>
                   <option value="1">1 - Needs major work</option>
@@ -949,37 +932,37 @@ export const ManagerPanel: React.FC<ManagerPanelProps> = ({ currentUser }) => {
                   <option value="3">3 - Meets expectations</option>
                   <option value="4">4 - Exceeds expectations</option>
                   <option value="5">5 - Outstanding</option>
-                </select>
-              </div>
+                </Select>
+              </FormField>
 
-              <button
-                type="button"
+              <Button
                 id="approve-task-btn"
+                variant="success"
+                size="md"
                 disabled={isApproving || isReassigning}
                 onClick={() => {
                   setReviewError(null);
                   setConfirmReassign(false);
                   setConfirmApprove(true);
                 }}
-                className="bg-green-700 hover:bg-green-800 text-white text-xs font-medium px-4 py-2 rounded cursor-pointer disabled:opacity-50 transition-colors"
               >
                 Approve
-              </button>
+              </Button>
             </div>
 
-            <button
-              type="button"
+            <Button
               id="toggle-reassign-form-btn"
+              variant="secondary"
+              size="md"
               onClick={() => {
                 setConfirmApprove(false);
                 setConfirmReassign(false);
                 setReviewError(null);
                 setShowReassignForm((prev) => !prev);
               }}
-              className="text-xs font-medium px-4 py-2 rounded border border-gray-300 hover:border-gray-900 bg-white text-gray-800 hover:text-gray-900 cursor-pointer transition-colors"
             >
               {showReassignForm ? 'Hide Reassign' : 'Reassign'}
-            </button>
+            </Button>
           </div>
 
           {/* Reassign form */}
@@ -987,58 +970,51 @@ export const ManagerPanel: React.FC<ManagerPanelProps> = ({ currentUser }) => {
             <form
               id="reassign-task-form"
               onSubmit={handleRequestReassignConfirm}
-              className="pt-4 border-t border-gray-100 space-y-4 bg-gray-50 p-4 rounded-lg border"
+              className="space-y-4 bg-slate-50 p-6 rounded-[12px] border border-slate-200"
             >
-              <h3 className="text-sm font-semibold text-gray-900">Reassign Task</h3>
+              <h3 className="text-[16px] leading-[1.5] font-semibold text-[#111827]">Reassign Task</h3>
 
               {confirmReassign && (
-                <div
+                <Modal
                   id="reassign-confirm-box"
-                  className="p-3 bg-amber-50 border border-amber-200 rounded flex flex-wrap items-center justify-between gap-3"
+                  title="Confirm Reassignment"
+                  actions={
+                    <>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={isReassigning}
+                        onClick={() => setConfirmReassign(false)}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        id="confirm-reassign-btn"
+                        variant="primary"
+                        size="sm"
+                        loading={isReassigning}
+                        onClick={handleConfirmReassign}
+                      >
+                        {isReassigning ? 'Reassigning...' : 'Confirm Reassign'}
+                      </Button>
+                    </>
+                  }
                 >
-                  <div className="text-xs text-amber-900">
-                    Reassign this task to{' '}
-                    <span className="font-semibold">
-                      {teamMembers.find((m) => m._id === reassignEmployeeId)?.name || 'selected employee'}
-                    </span>{' '}
-                    with deadline <span className="font-semibold">{reassignDeadline}</span>?
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={isReassigning}
-                      onClick={() => setConfirmReassign(false)}
-                      className="text-xs font-medium px-3 py-1.5 rounded border border-gray-300 bg-white text-gray-700 cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      id="confirm-reassign-btn"
-                      disabled={isReassigning}
-                      onClick={handleConfirmReassign}
-                      className="text-xs font-medium px-4 py-1.5 rounded bg-gray-900 hover:bg-gray-800 text-white cursor-pointer disabled:opacity-50"
-                    >
-                      {isReassigning ? 'Reassigning...' : 'Confirm Reassign'}
-                    </button>
-                  </div>
-                </div>
+                  Reassign this task to{' '}
+                  <span className="font-semibold text-[var(--ws-text)]">
+                    {teamMembers.find((m) => m._id === reassignEmployeeId)?.name || 'selected employee'}
+                  </span>{' '}
+                  with deadline <span className="font-semibold text-[var(--ws-text)]">{reassignDeadline}</span>?
+                </Modal>
               )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label
-                    htmlFor="reassign-employee-select"
-                    className="block text-xs font-medium text-gray-700 mb-1"
-                  >
-                    Assign to Employee
-                  </label>
-                  <select
+                <FormField label="Assign to Employee" htmlFor="reassign-employee-select">
+                  <Select
                     id="reassign-employee-select"
                     required
                     value={reassignEmployeeId}
                     onChange={(e) => setReassignEmployeeId(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 bg-white focus:outline-none focus:ring-1 focus:ring-gray-400"
                   >
                     <option value="">Select an employee...</option>
                     {teamMembers.map((member) => (
@@ -1047,157 +1023,128 @@ export const ManagerPanel: React.FC<ManagerPanelProps> = ({ currentUser }) => {
                         {member.activeTaskCount === 1 ? 'task' : 'tasks'})
                       </option>
                     ))}
-                  </select>
-                </div>
+                  </Select>
+                </FormField>
 
-                <div>
-                  <label
-                    htmlFor="reassign-deadline-input"
-                    className="block text-xs font-medium text-gray-700 mb-1"
-                  >
-                    New Deadline
-                  </label>
-                  <input
+                <FormField label="New Deadline" htmlFor="reassign-deadline-input">
+                  <Input
                     id="reassign-deadline-input"
                     type="date"
                     required
                     min={getTomorrowDateInputMin()}
                     value={reassignDeadline}
                     onChange={(e) => setReassignDeadline(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 bg-white focus:outline-none focus:ring-1 focus:ring-gray-400"
                   />
-                </div>
+                </FormField>
               </div>
 
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label
-                    htmlFor="reassign-note-input"
-                    className="block text-xs font-medium text-gray-700"
-                  >
-                    Manager Note (10–1000 characters)
-                  </label>
-                  <span className="text-xs font-mono text-gray-400">
+              <FormField
+                label="Manager Note (10–1000 characters)"
+                htmlFor="reassign-note-input"
+                rightMeta={
+                  <span className="text-[13px] leading-[1.5] font-mono tabular-nums text-[#4B5563]">
                     {reassignNote.trim().length} / 1000
                   </span>
-                </div>
-                <textarea
+                }
+              >
+                <Textarea
                   id="reassign-note-input"
                   rows={3}
                   required
                   value={reassignNote}
                   onChange={(e) => setReassignNote(e.target.value)}
                   placeholder="Explain what needs to be revised or updated..."
-                  className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 bg-white focus:outline-none focus:ring-1 focus:ring-gray-400"
                 />
-              </div>
+              </FormField>
 
-              <button
-                type="submit"
-                id="submit-reassign-btn"
-                disabled={isReassigning}
-                className="bg-gray-900 hover:bg-gray-800 text-white text-xs font-medium px-4 py-2 rounded cursor-pointer disabled:opacity-50"
-              >
+              <Button id="submit-reassign-btn" type="submit" variant="primary" size="sm" disabled={isReassigning}>
                 Reassign Task
-              </button>
+              </Button>
             </form>
           )}
-        </section>
+        </Drawer>
       )}
 
-      {/* Suggest Employee Panel */}
+      {/* Suggest Employee Drawer */}
       {activeSuggestTask && (
-        <section
+        <Drawer
           id="suggest-employee-panel"
-          className="bg-white border border-gray-200 rounded-lg p-6 shadow-xs space-y-5"
+          title={
+            <>
+              Suggested Employees for{' '}
+              <span className="text-[#4B5563] font-medium">
+                "{activeSuggestTask.title || activeSuggestTask.filename || 'Task'}"
+              </span>
+            </>
+          }
+          subtitle="Ranked by semantic skill match, required skill overlap, past similar tasks, and current workload."
+          onClose={handleCloseSuggestPanel}
+          closeButtonId="close-suggest-panel-btn"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-4">
-            <div>
-              <h2 className="text-base font-semibold text-gray-900">
-                Suggested Employees for{' '}
-                <span className="text-gray-700">
-                  "{activeSuggestTask.title || activeSuggestTask.filename || 'Task'}"
-                </span>
-              </h2>
-              <p className="text-xs text-gray-500 mt-0.5">
-                Ranked by semantic skill match, required skill overlap, past similar tasks, and current workload.
-              </p>
-            </div>
-            <button
-              type="button"
-              id="close-suggest-panel-btn"
-              onClick={handleCloseSuggestPanel}
-              className="text-xs text-gray-600 hover:text-gray-900 border border-gray-300 hover:border-gray-400 px-3 py-1.5 rounded cursor-pointer transition-colors"
-            >
-              Close
-            </button>
-          </div>
-
-          {assignError && (
-            <div
-              id="assign-error-notice"
-              className="p-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded"
-            >
-              {assignError}
-            </div>
-          )}
+          {assignError && <ErrorBanner id="assign-error-notice">{assignError}</ErrorBanner>}
 
           {pendingConfirm && (
-            <div
+            <Modal
               id="assign-confirm-box"
-              className="p-4 bg-amber-50 border border-amber-200 rounded-lg flex flex-wrap items-center justify-between gap-3"
+              title="Confirm Assignment"
+              actions={
+                <>
+                  <Button
+                    id="cancel-assign-button"
+                    variant="secondary"
+                    size="sm"
+                    disabled={isAssigning}
+                    onClick={() => setPendingConfirm(null)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    id="confirm-assign-button"
+                    variant="primary"
+                    size="sm"
+                    loading={isAssigning}
+                    onClick={handleConfirmAssign}
+                  >
+                    {isAssigning ? 'Assigning...' : 'Confirm Assign'}
+                  </Button>
+                </>
+              }
             >
-              <div className="text-sm text-amber-900">
-                Confirm assigning{' '}
-                <span className="font-semibold">
-                  "{activeSuggestTask.title || activeSuggestTask.filename || 'this task'}"
-                </span>{' '}
-                to <span className="font-semibold">{pendingConfirm.employeeName}</span>?
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  id="cancel-assign-button"
-                  disabled={isAssigning}
-                  onClick={() => setPendingConfirm(null)}
-                  className="text-xs font-medium px-3 py-1.5 rounded border border-gray-300 bg-white text-gray-700 hover:text-gray-900 cursor-pointer disabled:opacity-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  id="confirm-assign-button"
-                  disabled={isAssigning}
-                  onClick={handleConfirmAssign}
-                  className="text-xs font-medium px-4 py-1.5 rounded bg-gray-900 hover:bg-gray-800 text-white cursor-pointer disabled:opacity-50"
-                >
-                  {isAssigning ? 'Assigning...' : 'Confirm Assign'}
-                </button>
-              </div>
-            </div>
+              Confirm assigning{' '}
+              <span className="font-semibold text-[var(--ws-text)]">
+                "{activeSuggestTask.title || activeSuggestTask.filename || 'this task'}"
+              </span>{' '}
+              to <span className="font-semibold text-[var(--ws-text)]">{pendingConfirm.employeeName}</span>?
+            </Modal>
           )}
 
           {isSuggesting ? (
-            <div
-              id="suggest-loading-state"
-              className="py-10 flex flex-col items-center justify-center space-y-3 text-sm text-gray-500"
-            >
-              <div className="w-6 h-6 border-2 border-gray-300 border-t-gray-900 rounded-full animate-spin"></div>
-              <p>Analyzing skills, past tasks, and team workload...</p>
+            <div id="suggest-loading-state" className="space-y-4" aria-busy="true">
+              <p className="text-[15px] leading-[1.5] text-[#4B5563]">
+                Analyzing skills, past tasks, and team workload...
+              </p>
+              <div className="grid grid-cols-1 gap-4">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="border border-slate-200 rounded-[12px] bg-white p-6 space-y-4">
+                    <div className="flex justify-between">
+                      <Skeleton className="h-5 w-36" />
+                      <Skeleton className="h-5 w-20" />
+                    </div>
+                    <Skeleton className="h-2 w-full" />
+                    <Skeleton className="h-2 w-4/5" />
+                    <Skeleton className="h-8 w-full" />
+                  </div>
+                ))}
+              </div>
             </div>
           ) : suggestError ? (
-            <div
-              id="suggest-error-notice"
-              className="p-4 bg-red-50 border border-red-200 text-red-700 text-sm rounded"
-            >
-              {suggestError}
-            </div>
+            <ErrorBanner id="suggest-error-notice">{suggestError}</ErrorBanner>
           ) : (
             <>
               {skippedCount > 0 && suggestions.length > 0 && (
                 <div
                   id="suggest-skipped-notice"
-                  className="p-2.5 bg-gray-50 border border-gray-200 text-xs text-gray-600 rounded"
+                  className="p-3.5 bg-slate-50 border border-slate-200 text-[14px] leading-[1.5] text-[#4B5563] rounded-[10px]"
                 >
                   Note: {skippedCount} team {skippedCount === 1 ? 'member was' : 'members were'} skipped
                   because they have no skills or vector profile yet.
@@ -1205,133 +1152,102 @@ export const ManagerPanel: React.FC<ManagerPanelProps> = ({ currentUser }) => {
               )}
 
               {suggestions.length === 0 ? (
-                <div
+                <EmptyState
                   id="no-skilled-employees-notice"
-                  className="p-6 text-center bg-gray-50 border border-dashed border-gray-200 rounded-lg text-sm text-gray-600"
-                >
-                  No employees with skills yet.
-                  {skippedCount > 0 &&
-                    ` (${skippedCount} team ${skippedCount === 1 ? 'member has' : 'members have'} no skills or vector profile yet.)`}{' '}
-                  You can still choose another employee manually below.
-                </div>
+                  title="No employees with skills yet"
+                  description={
+                    skippedCount > 0
+                      ? `${skippedCount} team ${skippedCount === 1 ? 'member has' : 'members have'} no skills or vector profile yet. You can still choose another employee manually below.`
+                      : 'You can still choose another employee manually below.'
+                  }
+                />
               ) : (
-                <div
-                  id="suggestion-cards-grid"
-                  className="grid grid-cols-1 md:grid-cols-3 gap-4"
-                >
+                <div id="suggestion-cards-grid" className="grid grid-cols-1 gap-4">
                   {suggestions.map((candidate, index) => (
                     <div
                       key={candidate.userId}
                       id={`suggestion-card-${candidate.userId}`}
-                      className="border border-gray-200 rounded-lg p-4 flex flex-col justify-between bg-white space-y-4"
+                      className="border border-slate-200 rounded-[12px] p-6 flex flex-col justify-between bg-white shadow-xs space-y-4 min-w-0"
                     >
-                      <div className="space-y-3">
+                      <div className="space-y-4 min-w-0">
                         {/* Header: Name, Experience, Overall % */}
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-mono text-gray-400">#{index + 1}</span>
-                              <h3 className="text-sm font-semibold text-gray-900">
-                                {candidate.name}
-                              </h3>
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <Avatar name={candidate.name} />
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-baseline gap-1.5">
+                                <span className="text-[13px] leading-[1.5] font-mono tabular-nums text-[#4B5563] shrink-0">
+                                  #{index + 1}
+                                </span>
+                                <h3 className="text-[16px] leading-[1.5] font-semibold text-[#111827] break-words">
+                                  {candidate.name}
+                                </h3>
+                              </div>
+                              <Badge tone="info" className="mt-1 capitalize">
+                                {candidate.experienceLevel || 'No level set'}
+                              </Badge>
                             </div>
-                            <span className="inline-block mt-1 px-2 py-0.5 text-xs rounded font-medium capitalize bg-blue-50 text-blue-800 border border-blue-200">
-                              {candidate.experienceLevel || 'No level set'}
-                            </span>
                           </div>
-                          <div className="text-right">
-                            <span className="inline-block px-2.5 py-1 text-xs font-semibold rounded bg-gray-900 text-white">
-                              {toPercent(candidate.finalScore)} match
-                            </span>
-                          </div>
+                          <Badge tone="primary" className="font-semibold tabular-nums shrink-0">
+                            {toPercent(candidate.finalScore)} match
+                          </Badge>
                         </div>
 
                         {/* 4 Breakdown Bars */}
-                        <div className="space-y-2 pt-1">
-                          <div>
-                            <div className="flex justify-between text-xs text-gray-600 mb-0.5">
-                              <span>Skills</span>
-                              <span className="font-mono">{toPercent(candidate.breakdown.skillSim)}</span>
-                            </div>
-                            <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                              <div
-                                className="h-full bg-gray-900 rounded-full"
-                                style={{ width: toPercent(candidate.breakdown.skillSim) }}
-                              />
-                            </div>
-                          </div>
-
-                          <div>
-                            <div className="flex justify-between text-xs text-gray-600 mb-0.5">
-                              <span>Overlap</span>
-                              <span className="font-mono">{toPercent(candidate.breakdown.overlap)}</span>
-                            </div>
-                            <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                              <div
-                                className="h-full bg-blue-600 rounded-full"
-                                style={{ width: toPercent(candidate.breakdown.overlap) }}
-                              />
-                            </div>
-                          </div>
-
-                          <div>
-                            <div className="flex justify-between text-xs text-gray-600 mb-0.5">
-                              <span>Experience</span>
-                              <span className="font-mono">{toPercent(candidate.breakdown.experience)}</span>
-                            </div>
-                            <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                              <div
-                                className="h-full bg-green-600 rounded-full"
-                                style={{ width: toPercent(candidate.breakdown.experience) }}
-                              />
-                            </div>
-                          </div>
-
-                          <div>
-                            <div className="flex justify-between text-xs text-gray-600 mb-0.5">
-                              <span>Workload</span>
-                              <span className="font-mono">
-                                -{toPercent(candidate.breakdown.workloadPenalty)} ({candidate.activeTasks} active)
-                              </span>
-                            </div>
-                            <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                              <div
-                                className="h-full bg-amber-500 rounded-full"
-                                style={{
-                                  width: `${Math.min(
-                                    100,
-                                    Math.round((candidate.breakdown.workloadPenalty / 0.3) * 100)
-                                  )}%`,
-                                }}
-                              />
-                            </div>
-                          </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                          <ProgressBar
+                            label="Skills"
+                            valueLabel={toPercent(candidate.breakdown.skillSim)}
+                            percent={Math.round(candidate.breakdown.skillSim * 100)}
+                            tone="primary"
+                          />
+                          <ProgressBar
+                            label="Overlap"
+                            valueLabel={toPercent(candidate.breakdown.overlap)}
+                            percent={Math.round(candidate.breakdown.overlap * 100)}
+                            tone="info"
+                          />
+                          <ProgressBar
+                            label="Experience"
+                            valueLabel={toPercent(candidate.breakdown.experience)}
+                            percent={Math.round(candidate.breakdown.experience * 100)}
+                            tone="success"
+                          />
+                          <ProgressBar
+                            label="Workload"
+                            valueLabel={`-${toPercent(candidate.breakdown.workloadPenalty)} (${candidate.activeTasks} active)`}
+                            percent={Math.min(100, Math.round((candidate.breakdown.workloadPenalty / 0.3) * 100))}
+                            tone="warning"
+                          />
                         </div>
 
                         {/* Matched Skill Chips */}
-                        <div>
-                          <p className="text-xs font-medium text-gray-700 mb-1">Matched Skills</p>
+                        <div className="min-w-0">
+                          <p className="text-[13px] leading-[1.5] font-medium text-[#111827] mb-1.5">
+                            Matched Skills
+                          </p>
                           {candidate.matchedSkills.length > 0 ? (
-                            <div className="flex flex-wrap gap-1">
+                            <div className="flex flex-wrap gap-1.5">
                               {candidate.matchedSkills.map((skill) => (
-                                <span
-                                  key={skill}
-                                  className="inline-block px-2 py-0.5 text-xs rounded-full bg-gray-100 text-gray-800 border border-gray-200"
-                                >
+                                <Badge key={skill} tone="neutral" className="max-w-full whitespace-normal break-words">
                                   {skill}
-                                </span>
+                                </Badge>
                               ))}
                             </div>
                           ) : (
-                            <span className="text-xs text-gray-400">No direct required-skill overlap</span>
+                            <span className="text-[14px] leading-[1.5] text-[#4B5563]">
+                              No direct required-skill overlap
+                            </span>
                           )}
                         </div>
 
                         {/* Reasons */}
                         {candidate.reasons.length > 0 && (
-                          <div>
-                            <p className="text-xs font-medium text-gray-700 mb-1">Reasons</p>
-                            <ul className="text-xs text-gray-600 space-y-0.5 list-disc list-inside">
+                          <div className="min-w-0">
+                            <p className="text-[13px] leading-[1.5] font-medium text-[#111827] mb-1.5">
+                              Reasons
+                            </p>
+                            <ul className="text-[14px] leading-[1.5] text-[#4B5563] space-y-1 list-disc pl-5 break-words">
                               {candidate.reasons.map((reason, rIdx) => (
                                 <li key={rIdx}>{reason}</li>
                               ))}
@@ -1340,64 +1256,61 @@ export const ManagerPanel: React.FC<ManagerPanelProps> = ({ currentUser }) => {
                         )}
                       </div>
 
-                      <button
-                        type="button"
+                      <Button
                         id={`assign-suggestion-btn-${candidate.userId}`}
+                        variant="primary"
+                        size="sm"
                         disabled={isAssigning}
                         onClick={() => requestAssignConfirm(candidate.userId, candidate.name)}
-                        className="w-full bg-gray-900 hover:bg-gray-800 text-white text-xs font-medium py-2 px-3 rounded cursor-pointer transition-colors disabled:opacity-50"
+                        className="w-full"
                       >
                         Assign
-                      </button>
+                      </Button>
                     </div>
                   ))}
                 </div>
               )}
 
               {/* Choose another employee override dropdown */}
-              <div className="pt-4 border-t border-gray-100">
-                <label
-                  htmlFor="override-employee-select"
-                  className="block text-xs font-medium text-gray-700 mb-1.5"
-                >
-                  Choose another employee
-                </label>
-                <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    id="override-employee-select"
-                    value={overrideEmployeeId}
-                    onChange={(e) => setOverrideEmployeeId(e.target.value)}
-                    className="flex-1 min-w-[240px] px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 bg-white focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
-                  >
-                    <option value="">Select a team member...</option>
-                    {teamMembers.map((member) => (
-                      <option key={member._id} value={member._id}>
-                        {member.name} ({member.activeTaskCount}{' '}
-                        {member.activeTaskCount === 1 ? 'active task' : 'active tasks'})
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    id="assign-override-button"
-                    disabled={!selectedOverrideMember || isAssigning}
-                    onClick={() => {
-                      if (selectedOverrideMember) {
-                        requestAssignConfirm(
-                          selectedOverrideMember._id,
-                          selectedOverrideMember.name
-                        );
-                      }
-                    }}
-                    className="bg-white hover:bg-gray-50 text-gray-900 border border-gray-300 hover:border-gray-400 text-xs font-medium py-2 px-4 rounded cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                  >
-                    Assign
-                  </button>
-                </div>
+              <div className="pt-4 border-t border-slate-200">
+                <FormField label="Choose someone else" htmlFor="override-employee-select">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Select
+                      id="override-employee-select"
+                      value={overrideEmployeeId}
+                      onChange={(e) => setOverrideEmployeeId(e.target.value)}
+                      className="w-full sm:flex-1 min-w-0"
+                    >
+                      <option value="">Select a team member...</option>
+                      {teamMembers.map((member) => (
+                        <option key={member._id} value={member._id}>
+                          {member.name} ({member.activeTaskCount}{' '}
+                          {member.activeTaskCount === 1 ? 'active task' : 'active tasks'})
+                        </option>
+                      ))}
+                    </Select>
+                    <Button
+                      id="assign-override-button"
+                      variant="secondary"
+                      size="md"
+                      disabled={!selectedOverrideMember || isAssigning}
+                      onClick={() => {
+                        if (selectedOverrideMember) {
+                          requestAssignConfirm(
+                            selectedOverrideMember._id,
+                            selectedOverrideMember.name
+                          );
+                        }
+                      }}
+                    >
+                      Assign
+                    </Button>
+                  </div>
+                </FormField>
               </div>
             </>
           )}
-        </section>
+        </Drawer>
       )}
     </div>
   );

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { User } from './types';
-import { Header } from './components/Header';
+import { Header, Sidebar } from './components/Header';
 import { LoginPage } from './components/LoginPage';
 import { AdminPanel } from './components/AdminPanel';
 import { ManagerPanel } from './components/ManagerPanel';
@@ -29,6 +29,14 @@ const VALID_ROUTES = new Set([
 const isValidRoute = (path: string): boolean => {
   return VALID_ROUTES.has(path) || /^\/employee\/tasks\/[a-fA-F0-9]{24}$/.test(path);
 };
+
+const GlassBackdrop = () => (
+  <div aria-hidden="true" className="ws-bg-canvas">
+    <div className="ws-bg-orb-1" />
+    <div className="ws-bg-orb-2" />
+    <div className="ws-bg-orb-3" />
+  </div>
+);
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -147,11 +155,12 @@ export default function App() {
     return (
       <div
         id="session-loading-screen"
-        className="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-4"
+        className="min-h-screen relative flex flex-col items-center justify-center p-4"
       >
-        <div className="flex flex-col items-center space-y-4">
-          <div className="w-8 h-8 border-2 border-gray-300 border-t-gray-900 rounded-full animate-spin"></div>
-          <p className="text-sm font-medium text-gray-600">Restoring session...</p>
+        <GlassBackdrop />
+        <div className="ws-glass-surface border border-[var(--ws-glass-border)] rounded-[16px] px-8 py-7 flex flex-col items-center space-y-3.5">
+          <div className="w-8 h-8 border-2 border-[var(--ws-border-strong)] border-t-[var(--ws-primary)] rounded-full animate-spin"></div>
+          <p className="text-[14px] font-medium text-[var(--ws-text-secondary)]">Restoring session...</p>
         </div>
       </div>
     );
@@ -178,7 +187,7 @@ export default function App() {
     // 2. Logged in, navigating to /login
     if (currentPath === '/login' || currentPath === '/') {
       return (
-        <div className="py-12 text-center text-sm text-gray-500">
+        <div className="py-16 text-center text-sm text-ink-muted">
           Redirecting to /{currentUser.role}...
         </div>
       );
@@ -290,34 +299,78 @@ export default function App() {
 
     // Unknown route
     return (
-      <div className="max-w-md mx-auto py-12 px-4 text-center">
-        <h2 className="text-base font-semibold text-gray-900 mb-2">Page Not Found</h2>
-        <p className="text-xs text-gray-500 mb-4">The route {currentPath} does not exist.</p>
-        <button
-          onClick={() => navigate(currentUser ? `/${currentUser.role}` : '/login')}
-          className="text-xs bg-gray-900 text-white px-3 py-1.5 rounded cursor-pointer"
-        >
-          Return to Dashboard
-        </button>
+      <div className="max-w-md mx-auto py-16 px-4">
+        <div className="ws-glass-surface border border-[var(--ws-glass-border)] rounded-[16px] p-7 text-center space-y-3">
+          <h2 className="text-[16px] font-semibold text-[var(--ws-text)] tracking-tight">Page Not Found</h2>
+          <p className="text-[13px] text-[var(--ws-text-secondary)]">
+            The route <code className="font-mono bg-[var(--ws-neutral-bg)] px-1.5 py-0.5 rounded-[6px] border border-[var(--ws-neutral-border)]">{currentPath}</code> does not exist.
+          </p>
+          <div className="pt-2">
+            <button
+              onClick={() => navigate(currentUser ? `/${currentUser.role}` : '/login')}
+              className="text-[13px] font-medium bg-[var(--ws-primary)] hover:bg-[var(--ws-primary-hover)] text-white px-4 py-2 rounded-[10px] cursor-pointer transition-colors"
+            >
+              Return to Dashboard
+            </button>
+          </div>
+        </div>
       </div>
     );
   };
 
+  if (!currentUser) {
+    return (
+      <TeamsProvider currentUser={currentUser}>
+        <div className="min-h-screen relative text-[var(--ws-text)] flex flex-col font-sans antialiased overflow-x-clip">
+          <GlassBackdrop />
+          <Header
+            currentUser={currentUser}
+            currentPath={currentPath}
+            onNavigate={navigate}
+            onLogout={handleLogout}
+          />
+
+          <main className="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 pb-12">
+            {renderContent()}
+          </main>
+
+          <footer className="py-4 px-4 border-t border-[var(--ws-glass-border)] bg-white/45 text-center text-[12px] text-[var(--ws-text-muted)]">
+            WorkSphere
+          </footer>
+        </div>
+      </TeamsProvider>
+    );
+  }
+
   return (
     <TeamsProvider currentUser={currentUser}>
-      <div className="min-h-screen bg-gray-50 text-gray-900 flex flex-col font-sans antialiased">
-        <Header
+      <div className="min-h-screen relative text-[var(--ws-text)] flex font-sans antialiased overflow-x-clip">
+        <GlassBackdrop />
+        <input id="ws-sidebar-toggle" type="checkbox" className="peer sr-only" />
+
+        <Sidebar
           currentUser={currentUser}
           currentPath={currentPath}
           onNavigate={navigate}
           onLogout={handleLogout}
         />
 
-        <main className="flex-1 pb-12">{renderContent()}</main>
+        <div className="flex-1 min-w-0 flex flex-col">
+          <Header
+            currentUser={currentUser}
+            currentPath={currentPath}
+            onNavigate={navigate}
+            onLogout={handleLogout}
+          />
 
-        <footer className="py-4 border-t border-gray-200 bg-white text-center text-xs text-gray-400">
-          WorkSphere &middot; Mock Front-End Shell &middot; Roles: Admin, Manager, Employee
-        </footer>
+          <main className="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-12">
+            {renderContent()}
+          </main>
+
+          <footer className="py-3.5 px-4 border-t border-[var(--ws-glass-border)] bg-white/45 text-center text-[12px] text-[var(--ws-text-muted)]">
+            WorkSphere
+          </footer>
+        </div>
       </div>
     </TeamsProvider>
   );
